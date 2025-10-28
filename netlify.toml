@@ -1,6 +1,6 @@
 [build]
   # Comando para construir la versión web de Expo
-  command = "npm install --legacy-peer-deps && npx expo export:web"
+  command = "npm install --legacy-peer-deps && npx expo export --platform web"
   # Directorio donde se genera el build web
   publish = "dist"
 
