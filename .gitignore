@@ -1,0 +1,21 @@
+node_modules/
+.expo/
+.expo-shared/
+dist/
+npm-debug.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+web-build/
+*.log
+.DS_Store
+*.pem
+
+# EAS
+.eas/
+
+# Usamos Yarn - no ignorar yarn.lock
+# package-lock.json (no se usa)
