@@ -1,12 +1,11 @@
 [build]
   # Comando para construir la versión web de Expo
-  command = "npm install --legacy-peer-deps && npx expo export --platform web"
+  command = "yarn install && yarn expo export --platform web"
   # Directorio donde se genera el build web
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
-  NPM_FLAGS = "--legacy-peer-deps"
 
 # Configuración para SPA (Single Page Application)
 [[redirects]]
