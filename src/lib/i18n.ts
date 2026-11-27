@@ -59,6 +59,18 @@ const es = {
   equipTooBig: 'Tu cálculo supera 36.000 BTU/h, el split de pared más grande con fuente. Considera varias unidades o un sistema multizona y consulta a un técnico.',
   equipHint: 'Si queda entre dos tamaños, evita pasarte mucho: ENERGY STAR advierte que un equipo sobredimensionado cuesta más y enfría peor. Un técnico puede confirmarlo con un cálculo de carga (Manual J).',
   equipSource: 'Tamaños de split de pared según LG y Fujitsu General/AIRSTAGE.',
+  openGuide: 'Guía de mantenimiento y uso',
+  openSources: 'Fuentes',
+  guideTitle: 'Guía de mantenimiento y uso',
+  guideIntro: 'Cada recomendación cita su fuente. Lo que no tiene fuente verificada se marca aparte.',
+  sourcesTitle: 'Fuentes',
+  sourcesIntro: 'Todo lo que muestra la app sale de estas páginas y documentos, leídos en su sitio oficial.',
+  sourceLabel: 'Fuentes',
+  limitLabel: 'Sin fuente verificada',
+  verifiedOn: 'Verificado el 27-nov-2026',
+  limitsTitle: 'Lo que la app no afirma',
+  openSource: 'Abrir fuente',
+  backToCalc: 'Calculadora',
 } as const
 
 export type Key = keyof typeof es
@@ -121,6 +133,18 @@ const en = {
   equipTooBig: 'Your result is above 36,000 BTU/h, the largest wall-mounted split with a source. Consider several units or a multi-zone system and ask a technician.',
   equipHint: 'If it falls between two sizes, avoid going far above it: ENERGY STAR warns an oversized unit costs more and cools worse. A technician can confirm with a load calculation (Manual J).',
   equipSource: 'Wall-mounted split sizes according to LG and Fujitsu General/AIRSTAGE.',
+  openGuide: 'Maintenance and use guide',
+  openSources: 'Sources',
+  guideTitle: 'Maintenance and use guide',
+  guideIntro: 'Every recommendation cites its source. Anything without a verified source is marked separately.',
+  sourcesTitle: 'Sources',
+  sourcesIntro: 'Everything the app shows comes from these pages and documents, read on their official sites.',
+  sourceLabel: 'Sources',
+  limitLabel: 'No verified source',
+  verifiedOn: 'Verified on 27 Nov 2026',
+  limitsTitle: 'What the app does not claim',
+  openSource: 'Open source',
+  backToCalc: 'Calculator',
 } as const satisfies Record<Key, string>
 
 export const DICT: Record<Lang, Record<Key, string>> = { es, en }

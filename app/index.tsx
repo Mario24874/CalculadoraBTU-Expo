@@ -19,6 +19,18 @@ export default function WelcomePage() {
             <Text className="text-xl font-bold text-blue-700">{t("start")}</Text>
           </Pressable>
         </Link>
+        <View className="mt-6 w-full max-w-md flex-row gap-3">
+          <Link href="/guide" asChild>
+            <Pressable testID="open-guide" accessibilityRole="button" className="min-h-[48px] flex-1 items-center justify-center rounded-2xl border-2 border-white/60 px-3 active:opacity-80">
+              <Text className="text-center font-semibold text-white">{t("openGuide")}</Text>
+            </Pressable>
+          </Link>
+          <Link href="/sources" asChild>
+            <Pressable testID="open-sources-home" accessibilityRole="button" className="min-h-[48px] items-center justify-center rounded-2xl border-2 border-white/60 px-5 active:opacity-80">
+              <Text className="font-semibold text-white">{t("openSources")}</Text>
+            </Pressable>
+          </Link>
+        </View>
         <View className="mt-12 items-center">
           <Text className="text-sm text-white/70">{t("byAuthor")}</Text>
           <Text className="mt-1 text-xs text-white/70">{t("authorRole")}</Text>

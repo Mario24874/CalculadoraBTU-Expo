@@ -145,6 +145,11 @@ export default function CalculatorPage() {
           {step === 3 && result && (
             <View>
               <ResultView result={result} people={people} />
+              <Link href="/guide" asChild>
+                <Pressable testID="open-guide-result" accessibilityRole="link" className="mb-4 min-h-[48px] items-center justify-center rounded-2xl border-2 border-blue-300 bg-white px-4 active:opacity-80">
+                  <Text className="font-semibold text-blue-700">{t('openGuide')}</Text>
+                </Pressable>
+              </Link>
               <View className="flex-row gap-3">
                 <Pressable testID="edit" accessibilityRole="button" onPress={() => setStep(1)} className={secondary}><Text className="text-center text-lg font-bold text-gray-700">{t('editData')}</Text></Pressable>
                 <Pressable testID="new" accessibilityRole="button" onPress={reset} className={primary}><Text className="text-center text-lg font-bold text-white">{t('newCalc')}</Text></Pressable>
