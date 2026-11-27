@@ -1,7 +1,33 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { AccessibilityInfo, Animated, Image, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Link } from "expo-router";
 import { useLang } from "../src/lib/lang";
 import { LangToggle } from "../src/components/LangToggle";
+
+// Logo con entrada suave (se omite si el usuario pidió reducir el movimiento).
+function AnimatedLogo({ label }: { label: string }) {
+  const scale = useRef(new Animated.Value(0.6)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    let cancelled = false;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (cancelled) return;
+      if (reduce) { scale.setValue(1); opacity.setValue(1); return; }
+      const native = Platform.OS !== "web";
+      Animated.parallel([
+        Animated.spring(scale, { toValue: 1, friction: 5, useNativeDriver: native }),
+        Animated.timing(opacity, { toValue: 1, duration: 500, useNativeDriver: native }),
+      ]).start();
+    });
+    return () => { cancelled = true; };
+  }, [scale, opacity]);
+  return (
+    <Animated.View style={{ opacity, transform: [{ scale }], marginBottom: 28 }}>
+      <Image testID="logo" source={require("../assets/logo.png")} accessibilityLabel={label}
+        style={{ width: 132, height: 132, borderRadius: 30, borderWidth: 3, borderColor: "rgba(255,255,255,0.35)" }} />
+    </Animated.View>
+  );
+}
 
 export default function WelcomePage() {
   const { t } = useLang();
@@ -9,9 +35,7 @@ export default function WelcomePage() {
     <ScrollView className="flex-1 bg-blue-600" contentContainerClassName="min-h-full">
       <View className="flex-1 items-center justify-center px-6 py-12" style={{ minHeight: 640 }}>
         <View className="absolute right-5 top-6"><LangToggle light /></View>
-        <View className="mb-6 h-32 w-32 items-center justify-center rounded-full bg-white">
-          <Text className="text-6xl">❄️</Text>
-        </View>
+        <AnimatedLogo label={t("appName")} />
         <Text accessibilityRole="header" className="mb-4 text-center text-4xl font-bold text-white">{t("appName")}</Text>
         <Text className="mb-10 max-w-md text-center text-lg leading-6 text-blue-100">{t("welcomeLead")}</Text>
         <Link href="/calculator" asChild>

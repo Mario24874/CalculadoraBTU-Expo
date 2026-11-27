@@ -56,6 +56,8 @@ try {
   await (await page.createCDPSession()).send('Emulation.setLocaleOverride', { locale: 'es-VE' })
   await page.goto(BASE + '/', { waitUntil: 'networkidle0' })
   ok('portada en español (idioma del dispositivo es-VE)', (await page.$eval('body', (b) => b.innerText)).includes('Calculadora BTU') && (await text(page, 'start')) === 'Empezar')
+  ok('portada: logo de marca cargado (imagen real, no emoji)', await page.$eval('[data-testid="logo"]', (i) => (i.tagName === 'IMG' ? i.naturalWidth : i.querySelector('img')?.naturalWidth ?? 0) >= 256), 'logo')
+  ok('portada: firma «Mario Moreno»', (await page.$eval('body', (b) => b.innerText)).includes('Mario Moreno'))
   await shot(page, '1-portada')
   await page.click(q(page, 'start')); await page.waitForSelector(q(page, 'step-space'))
   ok('paso 1 visible con «Paso 1 de 3»', (await text(page, 'step-header')).includes('Paso 1 de 3'))

@@ -2,17 +2,12 @@
   "expo": {
     "name": "Calculadora BTU",
     "slug": "calculadora-btu",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "scheme": "calculadorabtu",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#007bff"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mariomoreno.calculadorabtu"
@@ -20,18 +15,28 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#007bff"
+        "backgroundColor": "#2563eb"
       },
       "package": "com.mariomoreno.calculadorabtu",
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 2
     },
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#2563eb"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

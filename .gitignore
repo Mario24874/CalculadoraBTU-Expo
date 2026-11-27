@@ -22,3 +22,7 @@ web-build/
 
 # Perfiles temporales de Chromium para scripts/ui-check.mjs
 chrome-profiles/
+
+# Salida de `expo prebuild` (se regenera: CNG)
+/android/
+/ios/

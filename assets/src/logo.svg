@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Copo de nieve con una gota de agua al centro: frío + humedad. Solo la marca, centrada y sin fondo. -->
+  <g transform="translate(512 512)" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <g id="arm" stroke-width="40">
+      <line x1="0" y1="0" x2="0" y2="-330"/>
+      <polyline points="-85,-255 0,-190 85,-255"/>
+      <polyline points="-62,-160 0,-115 62,-160" stroke-width="34"/>
+    </g>
+    <use href="#arm" transform="rotate(60)"/>
+    <use href="#arm" transform="rotate(120)"/>
+    <use href="#arm" transform="rotate(180)"/>
+    <use href="#arm" transform="rotate(240)"/>
+    <use href="#arm" transform="rotate(300)"/>
+  </g>
+  <!-- disco central que separa la gota de los brazos -->
+  <circle cx="512" cy="512" r="128" fill="#1e3a8a"/>
+  <circle cx="512" cy="512" r="128" fill="none" stroke="#ffffff" stroke-width="22"/>
+  <!-- gota -->
+  <path d="M512 428 C 548 478 580 516 580 552 A68 68 0 1 1 444 552 C 444 516 476 478 512 428 Z" fill="#7dd3fc"/>
+  <path d="M486 548 C 486 566 494 580 508 586" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" opacity="0.85"/>
+</svg>
