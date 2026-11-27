@@ -1,0 +1,121 @@
+// Recorrido de punta a punta de la interfaz web exportada (dist/): `yarn build:web && node scripts/ui-check.mjs`
+// Abre la app en Chromium con idioma es-VE (el del público objetivo) y comprueba el flujo con datos reales.
+import http from 'node:http'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
+import { extname, join, normalize } from 'node:path'
+import puppeteer from 'puppeteer-core'
+
+const ROOT = new URL('../dist/', import.meta.url).pathname
+const SHOTS = process.env.UI_SHOTS // carpeta opcional para capturas
+if (!existsSync(ROOT + 'index.html')) { console.error('Falta dist/: ejecuta `yarn build:web` primero'); process.exit(2) }
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.ttf': 'font/ttf' }
+const server = http.createServer((req, res) => {
+  const p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '')
+  let f = join(ROOT, p)
+  if (!existsSync(f) || p === '/' || !extname(f)) f = join(ROOT, 'index.html') // SPA
+  res.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' }); res.end(readFileSync(f))
+})
+await new Promise((r) => server.listen(0, r))
+const BASE = `http://127.0.0.1:${server.address().port}`
+
+const base = new URL('../chrome-profiles', import.meta.url).pathname; mkdirSync(base, { recursive: true })
+const browser = await puppeteer.launch({
+  executablePath: ['/usr/bin/chromium-browser', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(existsSync),
+  userDataDir: mkdtempSync(base + '/p-'), headless: 'new', args: ['--no-sandbox', '--disable-gpu', '--lang=es-VE'],
+})
+let bad = 0
+const ok = (name, cond, extra = '') => { if (!cond) bad++; console.log(cond ? 'OK   ' : 'FALLO', name, extra ? `(${extra})` : '') }
+const q = (page, id) => `[data-testid="${id}"]`
+const text = (page, id) => page.$eval(q(page, id), (e) => e.textContent.trim())
+const has = async (page, id) => !!(await page.$(q(page, id)))
+// La portada sigue montada (oculta) bajo el Stack: hay que pulsar el elemento VISIBLE, como un usuario
+const clickVisible = async (page, id) => {
+  const h = await page.evaluateHandle((sel) => [...document.querySelectorAll(sel)].find((e) => e.getClientRects().length > 0) ?? null, q(page, id))
+  const el = h.asElement(); if (!el) throw new Error(`no hay un «${id}» visible`); await el.click()
+}
+const shot = async (page, name) => { if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: `${SHOTS}/${name}.png` }) } }
+// Ctrl+A y borrar (el triple clic con emulación táctil no selecciona todo el texto)
+const clear = async (page, id) => { await page.focus(q(page, id)); await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control'); await page.keyboard.press('Backspace') }
+const fill = async (page, id, v) => { await clear(page, id); await page.type(q(page, id), v) }
+
+try {
+  const page = await browser.newPage()
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  const problems = []
+  page.on('pageerror', (e) => problems.push('pageerror: ' + e))
+  page.on('console', (m) => { if (m.type() === 'error') problems.push('console: ' + m.text()) })
+  page.on('requestfailed', (r) => problems.push('requestfailed: ' + r.url()))
+
+  // Dispositivo en inglés (el predeterminado de este Chromium): la app arranca en inglés
+  const pageEn = await browser.newPage()
+  await pageEn.goto(BASE + '/', { waitUntil: 'networkidle0' })
+  ok('dispositivo en inglés → portada en inglés', (await text(pageEn, 'start')) === 'Start')
+  await pageEn.close()
+
+  // Dispositivo es-VE (público objetivo): el idioma por defecto del navegador se fija con el protocolo (--lang se ignora en headless)
+  await (await page.createCDPSession()).send('Emulation.setLocaleOverride', { locale: 'es-VE' })
+  await page.goto(BASE + '/', { waitUntil: 'networkidle0' })
+  ok('portada en español (idioma del dispositivo es-VE)', (await page.$eval('body', (b) => b.innerText)).includes('Calculadora BTU') && (await text(page, 'start')) === 'Empezar')
+  await shot(page, '1-portada')
+  await page.click(q(page, 'start')); await page.waitForSelector(q(page, 'step-space'))
+  ok('paso 1 visible con «Paso 1 de 3»', (await text(page, 'step-header')).includes('Paso 1 de 3'))
+  await shot(page, '2-espacio')
+
+  // Validaciones
+  await page.click(q(page, 'next'))
+  ok('campos vacíos: 3 errores «Escribe un número.»', (await Promise.all(['length', 'width', 'height'].map((f) => text(page, `field-${f}-error`)))).every((t) => t === 'Escribe un número.'))
+  await fill(page, 'field-length', '0'); await fill(page, 'field-width', 'abc'); await fill(page, 'field-height', '9')
+  await page.click(q(page, 'next'))
+  ok('0 → rango de 0,1 a 100 m (coma decimal en el mensaje)', (await text(page, 'field-length-error')) === 'Debe estar entre 0,1 y 100 m.')
+  ok('texto → «Solo números»', (await text(page, 'field-width-error')).startsWith('Solo números'))
+  ok('alto 9 → rango de 1,8 a 6 m', (await text(page, 'field-height-error')) === 'Debe estar entre 1,8 y 6 m.')
+  await shot(page, '3-errores')
+
+  // Caso base con coma decimal: 5,5 × 4 × 2,8 m → 6.000 (no 32.000 como la fórmula vieja)
+  await fill(page, 'field-length', '5,5'); await fill(page, 'field-width', '4'); await fill(page, 'field-height', '2,8')
+  await page.click(q(page, 'next')); await page.waitForSelector(q(page, 'step-conditions'))
+  await shot(page, '4-condiciones')
+  await page.click(q(page, 'calculate')); await page.waitForSelector(q(page, 'result'))
+  ok('5,5 × 4 × 2,8 m → 6.000 BTU/h', (await text(page, 'result-total')) === '6.000', await text(page, 'result-total'))
+  ok('área en las dos unidades', (await text(page, 'result-area')) === '22 m² · 236,8 ft²', await text(page, 'result-area'))
+  ok('sin ajustes cuando no hay', !(await has(page, 'result-adj-sun')) && !(await has(page, 'result-adj-people')) && !(await has(page, 'result-adj-kitchen')))
+  ok('aviso de techo alto (2,8 m > 2,44 m) y de no sobredimensionar', (await has(page, 'note-high-ceiling')) && (await has(page, 'note-no-oversize')))
+  await shot(page, '5-resultado')
+
+  // Editar conserva los datos; ajustes combinados: soleado + 4 personas + cocina = 11.800
+  await page.click(q(page, 'edit')); await page.waitForSelector(q(page, 'step-space'))
+  ok('«Editar datos» conserva lo escrito', (await page.$eval(q(page, 'field-length'), (e) => e.value)) === '5,5')
+  await page.click(q(page, 'next')); await page.waitForSelector(q(page, 'step-conditions'))
+  await page.click(q(page, 'sun-sunny')); await page.click(q(page, 'people-plus')); await page.click(q(page, 'people-plus')); await page.click(q(page, 'kitchen'))
+  ok('contador de personas en 4', (await text(page, 'people-value')) === '4')
+  await page.click(q(page, 'calculate')); await page.waitForSelector(q(page, 'result'))
+  ok('soleado + 4 personas + cocina → 11.800', (await text(page, 'result-total')) === '11.800', await text(page, 'result-total'))
+  ok('desglose +600 / +1.200 / +4.000', (await text(page, 'result-adj-sun')) === '+600' && (await text(page, 'result-adj-people')) === '+1.200' && (await text(page, 'result-adj-kitchen')) === '+4.000')
+
+  // Inglés: mismo resultado, otro formato
+  await clickVisible(page, 'lang-toggle')
+  ok('inglés: 11,800 y etiquetas en inglés', (await text(page, 'result-total')) === '11,800' && (await page.$eval('body', (b) => b.innerText)).includes('Recommended capacity'))
+  await shot(page, '6-ingles')
+  await clickVisible(page, 'lang-toggle')
+
+  // Nuevo cálculo + pies: 10 × 15 ft = 150 ft² → 6.000 (límite exclusivo de la fila)
+  await page.click(q(page, 'new')); await page.waitForSelector(q(page, 'step-space'))
+  ok('«Nuevo cálculo» limpia los campos', (await page.$eval(q(page, 'field-length'), (e) => e.value)) === '')
+  await page.click(q(page, 'unit-ft'))
+  await fill(page, 'field-length', '10'); await fill(page, 'field-width', '15'); await fill(page, 'field-height', '8')
+  await page.click(q(page, 'next')); await page.waitForSelector(q(page, 'step-conditions')); await page.click(q(page, 'calculate')); await page.waitForSelector(q(page, 'result'))
+  ok('10 × 15 ft (150 ft² exactos) → 6.000', (await text(page, 'result-total')) === '6.000', await text(page, 'result-total'))
+  ok('área en pies exacta: 13,9 m² · 150 ft²', (await text(page, 'result-area')) === '13,9 m² · 150 ft²', await text(page, 'result-area'))
+  ok('8 ft de techo (2,44 m) NO muestra aviso de techo alto', !(await has(page, 'note-high-ceiling')))
+
+  // Conversión al cambiar de unidad
+  await page.click(q(page, 'new')); await page.waitForSelector(q(page, 'step-space'))
+  // «Nuevo cálculo» conserva la unidad elegida (quien trabaja en pies sigue en pies): se vuelve a metros a propósito
+  await page.click(q(page, 'unit-m'))
+  await fill(page, 'field-length', '5,5'); await page.click(q(page, 'unit-ft'))
+  ok('5,5 m → 18,04 ft al cambiar de unidad', (await page.$eval(q(page, 'field-length'), (e) => e.value)) === '18,04', await page.$eval(q(page, 'field-length'), (e) => e.value))
+
+  ok('sin errores de consola ni peticiones fallidas', problems.length === 0, problems.join(' | '))
+} finally { await browser.close(); server.close() }
+console.log(bad ? `\nHAY ${bad} FALLO(S)` : '\nRESULTADO: todo bien')
+process.exit(bad ? 1 : 0)

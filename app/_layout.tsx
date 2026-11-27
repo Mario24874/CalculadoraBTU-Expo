@@ -1,37 +1,16 @@
 import "../global.css";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { LangProvider } from "../src/lib/lang";
 
 export default function RootLayout() {
   return (
-    <>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerStyle: {
-            backgroundColor: "#007bff",
-          },
-          headerTintColor: "#fff",
-          headerTitleStyle: {
-            fontWeight: "bold",
-          },
-        }}
-      >
-        <Stack.Screen
-          name="index"
-          options={{
-            title: "Calculadora BTU",
-            headerShown: false
-          }}
-        />
-        <Stack.Screen
-          name="calculator"
-          options={{
-            title: "Calculador BTU",
-            presentation: "card"
-          }}
-        />
+    <LangProvider>
+      <StatusBar style="auto" />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" options={{ title: "Calculadora BTU" }} />
+        <Stack.Screen name="calculator" options={{ title: "Calculadora BTU" }} />
       </Stack>
-    </>
+    </LangProvider>
   );
 }

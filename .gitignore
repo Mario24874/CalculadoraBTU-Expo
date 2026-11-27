@@ -19,3 +19,6 @@ web-build/
 
 # Usamos Yarn - no ignorar yarn.lock
 # package-lock.json (no se usa)
+
+# Perfiles temporales de Chromium para scripts/ui-check.mjs
+chrome-profiles/
