@@ -1,20 +1,7 @@
 module.exports = function (api) {
   api.cache(true);
-
-  // Detectar si estamos en build web
-  const isWeb = process.env.EXPO_PLATFORM === 'web';
-
-  const plugins = ["nativewind/babel"];
-
-  // Solo incluir Reanimated en plataformas nativas (iOS/Android)
-  if (!isWeb) {
-    plugins.push("react-native-reanimated/plugin");
-  }
-
   return {
-    presets: [
-      ["babel-preset-expo", { jsxImportSource: "nativewind" }]
-    ],
-    plugins,
+    // NativeWind v4: nativewind/babel es un PRESET. babel-preset-expo (SDK 54) ya añade el plugin de react-native-worklets/reanimated.
+    presets: [["babel-preset-expo", { jsxImportSource: "nativewind" }], "nativewind/babel"],
   };
 };
