@@ -79,6 +79,7 @@ try {
   ok('5,5 × 4 × 2,8 m → 6.000 BTU/h', (await text(page, 'result-total')) === '6.000', await text(page, 'result-total'))
   ok('área en las dos unidades', (await text(page, 'result-area')) === '22 m² · 236,8 ft²', await text(page, 'result-area'))
   ok('sin ajustes cuando no hay', !(await has(page, 'result-adj-sun')) && !(await has(page, 'result-adj-people')) && !(await has(page, 'result-adj-kitchen')))
+  ok('equipo: 6.000 es menor que el split más pequeño con fuente (9.000)', (await text(page, 'equip-line')).includes('menor que el split de pared más pequeño'), await text(page, 'equip-line'))
   ok('aviso de techo alto (2,8 m > 2,44 m) y de no sobredimensionar', (await has(page, 'note-high-ceiling')) && (await has(page, 'note-no-oversize')))
   await shot(page, '5-resultado')
 
@@ -91,10 +92,12 @@ try {
   await page.click(q(page, 'calculate')); await page.waitForSelector(q(page, 'result'))
   ok('soleado + 4 personas + cocina → 11.800', (await text(page, 'result-total')) === '11.800', await text(page, 'result-total'))
   ok('desglose +600 / +1.200 / +4.000', (await text(page, 'result-adj-sun')) === '+600' && (await text(page, 'result-adj-people')) === '+1.200' && (await text(page, 'result-adj-kitchen')) === '+4.000')
+  ok('equipo: 11.800 queda entre 9.000 y 12.000 BTU/h', (await text(page, 'equip-line')) === 'Tu cálculo queda entre 9.000 y 12.000 BTU/h.', await text(page, 'equip-line'))
 
   // Inglés: mismo resultado, otro formato
   await clickVisible(page, 'lang-toggle')
   ok('inglés: 11,800 y etiquetas en inglés', (await text(page, 'result-total')) === '11,800' && (await page.$eval('body', (b) => b.innerText)).includes('Recommended capacity'))
+  ok('inglés: equipo entre 9,000 y 12,000', (await text(page, 'equip-line')) === 'Your result falls between 9,000 and 12,000 BTU/h.', await text(page, 'equip-line'))
   await shot(page, '6-ingles')
   await clickVisible(page, 'lang-toggle')
 

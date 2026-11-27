@@ -52,6 +52,13 @@ const es = {
   noteHighCeiling: 'Tu techo supera los 2,44 m (8 pies) que supone la tabla. ENERGY STAR no da un ajuste numérico: considera un equipo con más capacidad y consulta a un técnico.',
   noteBelowTable: 'Tu cuarto es menor que el mínimo de la tabla (100 ft² / 9,3 m²). Se usa la capacidad mínima, 5.000 BTU/h.',
   noteAboveTable: 'El área es de 232 m² (2.500 ft²) o más: la tabla de ENERGY STAR no llega tan lejos. Pide un cálculo de carga a un técnico.',
+  equipTitle: 'Equipos comunes cerca de tu cálculo',
+  equipExact: 'Coincide con un tamaño común: {size} BTU/h.',
+  equipBetween: 'Tu cálculo queda entre {below} y {above} BTU/h.',
+  equipTooSmall: 'Tu cálculo es menor que el split de pared más pequeño con fuente (9.000 BTU/h). Para menos capacidad existen equipos de ventana o portátiles; consulta a un técnico.',
+  equipTooBig: 'Tu cálculo supera 36.000 BTU/h, el split de pared más grande con fuente. Considera varias unidades o un sistema multizona y consulta a un técnico.',
+  equipHint: 'Si queda entre dos tamaños, evita pasarte mucho: ENERGY STAR advierte que un equipo sobredimensionado cuesta más y enfría peor. Un técnico puede confirmarlo con un cálculo de carga (Manual J).',
+  equipSource: 'Tamaños de split de pared según LG y Fujitsu General/AIRSTAGE.',
 } as const
 
 export type Key = keyof typeof es
@@ -107,6 +114,13 @@ const en = {
   noteHighCeiling: 'Your ceiling is taller than the 8 ft (2.44 m) the chart assumes. ENERGY STAR gives no numeric adjustment: consider a unit with more capacity and ask a technician.',
   noteBelowTable: 'Your room is smaller than the chart minimum (100 ft² / 9.3 m²). The minimum capacity, 5,000 BTU/h, is used.',
   noteAboveTable: 'The area is 2,500 ft² (232 m²) or more: the ENERGY STAR chart does not go that far. Ask a technician for a load calculation.',
+  equipTitle: 'Common units near your result',
+  equipExact: 'Matches a common size: {size} BTU/h.',
+  equipBetween: 'Your result falls between {below} and {above} BTU/h.',
+  equipTooSmall: 'Your result is smaller than the smallest wall-mounted split with a source (9,000 BTU/h). For less capacity there are window or portable units; ask a technician.',
+  equipTooBig: 'Your result is above 36,000 BTU/h, the largest wall-mounted split with a source. Consider several units or a multi-zone system and ask a technician.',
+  equipHint: 'If it falls between two sizes, avoid going far above it: ENERGY STAR warns an oversized unit costs more and cools worse. A technician can confirm with a load calculation (Manual J).',
+  equipSource: 'Wall-mounted split sizes according to LG and Fujitsu General/AIRSTAGE.',
 } as const satisfies Record<Key, string>
 
 export const DICT: Record<Lang, Record<Key, string>> = { es, en }

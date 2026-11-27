@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native'
 import type { BtuResult, Note } from '../lib/btu'
+import { suggestEquipment } from '../lib/equipment'
 import { formatArea, formatBtu } from '../lib/format'
 import { useLang } from '../lib/lang'
 import type { Key } from '../lib/i18n'
@@ -20,6 +21,7 @@ function Note({ testID, tone, children }: { testID: string; tone: 'info' | 'warn
 
 export function ResultView({ result, people }: { result: BtuResult; people: number }) {
   const { t, lang } = useLang()
+  const equip = suggestEquipment(result.totalBtu)
   const sign = (n: number) => (n > 0 ? '+' : '−') + formatBtu(Math.abs(n), lang)
   const row = 'flex-row justify-between py-2 border-b border-gray-100'
   return (
@@ -51,6 +53,20 @@ export function ResultView({ result, people }: { result: BtuResult; people: numb
           <View className="flex-row justify-between pt-3"><Text className="font-bold text-gray-800">{t('total')}</Text><Text className="font-bold text-gray-800">{formatBtu(result.totalBtu, lang)} {t('unitBtu')}</Text></View>
         )}
       </View>
+
+      {equip && (
+        <View testID="equip" className="mb-5 rounded-2xl bg-white p-5">
+          <Text className="mb-2 font-semibold text-gray-800">{t('equipTitle')}</Text>
+          <Text testID="equip-line" className="mb-2 text-gray-700">
+            {equip.tooSmall ? t('equipTooSmall')
+              : equip.tooBig ? t('equipTooBig')
+              : equip.exact ? t('equipExact', { size: formatBtu(equip.above!, lang) })
+              : t('equipBetween', { below: formatBtu(equip.below!, lang), above: formatBtu(equip.above!, lang) })}
+          </Text>
+          <Text className="mb-2 text-sm text-gray-600">{t('equipHint')}</Text>
+          <Text className="text-xs text-gray-500">{t('equipSource')}</Text>
+        </View>
+      )}
 
       <View className="mb-3 gap-3">
         {result.outOfTable === 'below' && <Note testID="note-below" tone="warn">{t('noteBelowTable')}</Note>}
