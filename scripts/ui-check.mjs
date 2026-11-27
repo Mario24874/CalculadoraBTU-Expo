@@ -1,4 +1,5 @@
 // Recorrido de punta a punta de la interfaz web exportada (dist/): `yarn build:web && node scripts/ui-check.mjs`
+// Contra el sitio publicado: `UI_URL=https://calculator-btu-expo.netlify.app node scripts/ui-check.mjs`
 // Abre la app en Chromium con idioma es-VE (el del público objetivo) y comprueba el flujo con datos reales.
 import http from 'node:http'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
@@ -7,16 +8,17 @@ import puppeteer from 'puppeteer-core'
 
 const ROOT = new URL('../dist/', import.meta.url).pathname
 const SHOTS = process.env.UI_SHOTS // carpeta opcional para capturas
-if (!existsSync(ROOT + 'index.html')) { console.error('Falta dist/: ejecuta `yarn build:web` primero'); process.exit(2) }
+const REMOTE = process.env.UI_URL // sitio ya publicado (sin servidor local)
+if (!REMOTE && !existsSync(ROOT + 'index.html')) { console.error('Falta dist/: ejecuta `yarn build:web` primero'); process.exit(2) }
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.ttf': 'font/ttf' }
-const server = http.createServer((req, res) => {
+const server = REMOTE ? null : http.createServer((req, res) => {
   const p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '')
   let f = join(ROOT, p)
   if (!existsSync(f) || p === '/' || !extname(f)) f = join(ROOT, 'index.html') // SPA
   res.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' }); res.end(readFileSync(f))
 })
-await new Promise((r) => server.listen(0, r))
-const BASE = `http://127.0.0.1:${server.address().port}`
+if (server) await new Promise((r) => server.listen(0, r))
+const BASE = REMOTE ?? `http://127.0.0.1:${server.address().port}`
 
 const base = new URL('../chrome-profiles', import.meta.url).pathname; mkdirSync(base, { recursive: true })
 const browser = await puppeteer.launch({
@@ -150,6 +152,6 @@ try {
   ok('el resultado enlaza a la guía', true)
 
   ok('sin errores de consola ni peticiones fallidas', problems.length === 0, problems.join(' | '))
-} finally { await browser.close(); server.close() }
+} finally { await browser.close(); server?.close() }
 console.log(bad ? `\nHAY ${bad} FALLO(S)` : '\nRESULTADO: todo bien')
 process.exit(bad ? 1 : 0)
