@@ -93,6 +93,6 @@ export const GUIDE: GuideSection[] = [
 export const LIMITS: Bilingual[] = [
   { es: 'Inversor frente a no inversor: ni el DOE ni ENERGY STAR (en las páginas leídas) lo respaldan, así que no se afirma nada.', en: 'Inverter vs. non-inverter: neither the DOE nor ENERGY STAR (in the pages read) supports it, so nothing is claimed.' },
   { es: 'Factores numéricos por clima, altitud o techo alto: ENERGY STAR no los da. El techo alto solo avisa; la altitud no se ajusta.', en: 'Numeric factors for climate, altitude or tall ceilings: ENERGY STAR gives none. A tall ceiling only warns; altitude is not adjusted.' },
-  { es: 'Tamaños de 15.000 BTU/h: aparecen en la lista de un solo fabricante, sin modelo, así que no se incluyen.', en: '15,000 BTU/h sizes: they appear in one manufacturer’s list only, without a model, so they are not included.' },
+  { es: 'Tamaño de 15.000 BTU/h: sale de la lista de tamaños de un solo fabricante (Fujitsu General/AIRSTAGE), sin fila de modelo en las páginas leídas; 5.000 y 30.000 salen de la tabla de ENERGY STAR. Se incluyen por indicación del propietario de la app.', en: '15,000 BTU/h size: it comes from a single manufacturer’s size list (Fujitsu General/AIRSTAGE), with no model row on the pages read; 5,000 and 30,000 come from the ENERGY STAR chart. They are included at the app owner’s direction.' },
   { es: 'Qué hacer con el equipo fuera de temporada y protección contra corrosión costera: sin fuente verificada.', en: 'What to do with the unit off season and coastal-corrosion protection: no verified source.' },
 ]

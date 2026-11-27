@@ -57,11 +57,14 @@ export function ResultView({ result, people }: { result: BtuResult; people: numb
       {equip && (
         <View testID="equip" className="mb-5 rounded-2xl bg-white p-5">
           <Text className="mb-2 font-semibold text-gray-800">{t('equipTitle')}</Text>
+          {equip.recommended !== null && (
+            <Text testID="equip-size" className="mb-1 text-3xl font-bold text-emerald-700">{formatBtu(equip.recommended, lang)} {t('unitBtu')}</Text>
+          )}
           <Text testID="equip-line" className="mb-2 text-gray-700">
-            {equip.tooSmall ? t('equipTooSmall')
-              : equip.tooBig ? t('equipTooBig')
-              : equip.exact ? t('equipExact', { size: formatBtu(equip.above!, lang) })
-              : t('equipBetween', { below: formatBtu(equip.below!, lang), above: formatBtu(equip.above!, lang) })}
+            {equip.tooBig ? t('equipTooBig')
+              : equip.tooSmall ? t('equipTooSmall')
+              : equip.exact ? t('equipExact', { size: formatBtu(equip.recommended!, lang) })
+              : t('equipBetween', { total: formatBtu(result.totalBtu!, lang), size: formatBtu(equip.recommended!, lang), pct: equip.excessPct })}
           </Text>
           <Text className="mb-2 text-sm text-gray-600">{t('equipHint')}</Text>
           <Text className="text-xs text-gray-500">{t('equipSource')}</Text>

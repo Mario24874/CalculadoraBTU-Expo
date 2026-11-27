@@ -9,7 +9,8 @@ Toda cifra de la app sale de una de estas fuentes, leída en su página oficial 
 ## Tamaños comerciales de split de pared (BTU/h)
 - **LG**, folleto oficial de ductless (oct-2023): «Available in capacities from 9,000 to 36,000 Btu/h, LG's standard wall-mounted units…». https://images.b2bmkt.lge.com/Web/LGElectronics/%7Bb763f0f0-3675-4aa4-a545-81aae2159efc%7D_PB_Homeowner_Comfort_Solutions_10_23.pdf
 - **Fujitsu General / AIRSTAGE**, Altair 700 («Size (kBTU/h): 9, 12») y Altair 300 («208-230V Size (kBTU/h): 9, 12, 15, 18, 24», con modelos de 9, 12, 18 y 24). https://www.airstagehvac.com/products/split/wall/r32/kmas1/ · https://www.airstagehvac.com/products/split/wall/r32/knas1/
-- Resultado: 9 000, 12 000, 18 000, 24 000 y 36 000. **15 000 no se incluye** (solo aparece en la lista de un fabricante, sin modelo).
+- **ENERGY STAR, tabla de aires de cuarto**: capacidades de 5.000 y 30.000 BTU/h (y 6.000, 7.000, 8.000, 9.000, 10.000, 12.000, 14.000, 18.000, 21.000, 23.000, 24.000, 34.000).
+- Lista final (27-nov, **por indicación de Mario**): 5.000, 9.000, 12.000, 15.000, 18.000, 24.000, 30.000 y 36.000 BTU/h; se recomienda siempre el inmediato SUPERIOR al cálculo. 15.000 solo está respaldado por la lista de tamaños de Fujitsu General/AIRSTAGE (sin fila de modelo en las páginas leídas).
 
 ## Mantenimiento, uso y zona (guía de la app)
 Leídos como TEXTO LITERAL el 27-nov-2026 (PDF descargado y extraído con `pdftotext`; páginas HTML descargadas y limpiadas). CORRECCIÓN: la versión anterior de este archivo citaba páginas `energy.gov/energysaver/...` que hoy dan **404** y un resumen de búsqueda que no era texto literal; se reemplazó por lo siguiente.

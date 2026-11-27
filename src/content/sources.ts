@@ -53,7 +53,7 @@ export const SOURCES: Record<string, Source> = {
   },
   fujitsu_altair300: {
     org: 'Fujitsu General / AIRSTAGE',
-    title: { es: 'Altair 300: unidades de pared de 9 a 24 mil BTU/h', en: 'Altair 300: 9 to 24 kBTU/h wall units' },
+    title: { es: 'Altair 300: unidades de pared de 9 a 24 mil BTU/h (la lista de tamaños incluye 15)', en: 'Altair 300: 9 to 24 kBTU/h wall units (the size list includes 15)' },
     url: 'https://www.airstagehvac.com/products/split/wall/r32/knas1/', verified: '2026-11-27',
     note: { es: 'Fabricante; sin fecha en la página.', en: 'Manufacturer; no date on the page.' },
   },
