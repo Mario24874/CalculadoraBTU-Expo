@@ -1,3 +1,5 @@
+import { esSpecific, enSpecific } from './i18n-specific'
+
 export type Lang = 'es' | 'en'
 export const LANGS: Lang[] = ['es', 'en']
 
@@ -71,6 +73,7 @@ const es = {
   limitsTitle: 'Lo que la app no afirma',
   openSource: 'Abrir fuente',
   backToCalc: 'Calculadora',
+  ...esSpecific,
 } as const
 
 export type Key = keyof typeof es
@@ -145,6 +148,7 @@ const en = {
   limitsTitle: 'What the app does not claim',
   openSource: 'Open source',
   backToCalc: 'Calculator',
+  ...enSpecific,
 } as const satisfies Record<Key, string>
 
 export const DICT: Record<Lang, Record<Key, string>> = { es, en }

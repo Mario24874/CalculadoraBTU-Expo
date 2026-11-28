@@ -38,11 +38,20 @@ export default function WelcomePage() {
         <AnimatedLogo label={t("appName")} />
         <Text accessibilityRole="header" className="mb-4 text-center text-4xl font-bold text-white">{t("appName")}</Text>
         <Text className="mb-10 max-w-md text-center text-lg leading-6 text-blue-100">{t("welcomeLead")}</Text>
-        <Link href="/calculator" asChild>
-          <Pressable testID="start" accessibilityRole="button" className="min-h-[56px] w-full max-w-md items-center justify-center rounded-2xl bg-white px-8 active:opacity-80">
-            <Text className="text-xl font-bold text-blue-700">{t("start")}</Text>
-          </Pressable>
-        </Link>
+        <View className="w-full max-w-md gap-3">
+          <Link href="/calculator" asChild>
+            <Pressable testID="start" accessibilityRole="button" className="min-h-[56px] w-full justify-center rounded-2xl bg-white px-6 py-4 active:opacity-80">
+              <Text className="text-xl font-bold text-blue-700">{t("homeBasicTitle")}</Text>
+              <Text className="mt-1 text-sm text-gray-600">{t("homeBasicDesc")}</Text>
+            </Pressable>
+          </Link>
+          <Link href="/specific" asChild>
+            <Pressable testID="start-specific" accessibilityRole="button" className="min-h-[56px] w-full justify-center rounded-2xl border-2 border-white bg-blue-800 px-6 py-4 active:opacity-80">
+              <Text className="text-xl font-bold text-white">{t("homeSpecificTitle")}</Text>
+              <Text className="mt-1 text-sm text-blue-100">{t("homeSpecificDesc")}</Text>
+            </Pressable>
+          </Link>
+        </View>
         <View className="mt-6 w-full max-w-md flex-row gap-3">
           <Link href="/guide" asChild>
             <Pressable testID="open-guide" accessibilityRole="button" className="min-h-[48px] flex-1 items-center justify-center rounded-2xl border-2 border-white/60 px-3 active:opacity-80">

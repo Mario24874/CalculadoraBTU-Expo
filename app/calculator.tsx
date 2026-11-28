@@ -18,6 +18,18 @@ type Dims = { lengthM: number; widthM: number; heightM: number }
 const primary = 'min-h-[52px] flex-1 items-center justify-center rounded-2xl bg-blue-600 px-4 active:opacity-80'
 const secondary = 'min-h-[52px] flex-1 items-center justify-center rounded-2xl bg-gray-200 px-4 active:opacity-80'
 
+function BasicNotice() {
+  const { t } = useLang()
+  return (
+    <View testID="basic-warning" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4">
+      <Text className="text-amber-900">{t('basicWarning')}</Text>
+      <Link href="/specific" asChild>
+        <Pressable testID="basic-to-specific" accessibilityRole="link" className="mt-2 min-h-[44px] justify-center"><Text className="font-semibold text-blue-700">{t('basicWarningLink')} ›</Text></Pressable>
+      </Link>
+    </View>
+  )
+}
+
 export default function CalculatorPage() {
   const { t, lang } = useLang()
   const [step, setStep] = useState<Step>(1)
@@ -90,6 +102,7 @@ export default function CalculatorPage() {
           </View>
 
           <StepHeader step={step} />
+          {step !== 2 && <BasicNotice />}
 
           {step === 1 && (
             <View testID="step-space" className="rounded-3xl bg-white p-5">
