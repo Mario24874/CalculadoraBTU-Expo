@@ -26,3 +26,6 @@ chrome-profiles/
 # Salida de `expo prebuild` (se regenera: CNG)
 /android/
 /ios/
+
+# Datos de entrada del compilador de clima (se descargan con scripts/climate/fetch-inputs.sh)
+.cache/
