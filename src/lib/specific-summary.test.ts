@@ -29,12 +29,12 @@ describe('resumen de los datos del cálculo específico', () => {
   it('lista cada pared con a qué da (espacio sin A/C), su largo y su material', () => {
     const walls = buildSummary(room(), [city], 'es')[2].lines
     expect(walls).toHaveLength(4)
-    for (const l of walls) { expect(l).toContain('Espacio sin A/C'); expect(l).toContain('3 m') }
+    for (const l of walls) { expect(l).toContain('Espacio sin aire acondicionado'); expect(l).toContain('3 m') }
   })
   it('una pared exterior incluye su orientación; una que da a otro cuarto con A/C no pide medidas', () => {
     const f = room(); f.walls[0] = { ...newWall(), orientation: 'W', faces: 'exterior', length: '3' }; f.walls[1] = { ...newWall(), faces: 'conditioned' }
     const l = buildSummary(f, [city], 'es')[2].lines
-    expect(l[0]).toContain('Oeste'); expect(l[1]).toContain('Otro cuarto con A/C'); expect(l[1]).not.toContain(' m')
+    expect(l[0]).toContain('Oeste'); expect(l[1]).toContain('Otro cuarto con aire acondicionado'); expect(l[1]).not.toContain(' m')
   })
   it('techo expuesto muestra su material; sin ventanas ni puertas dice «Ninguno»', () => {
     const s = buildSummary(room(), [city], 'es')
@@ -53,6 +53,6 @@ describe('resumen de los datos del cálculo específico', () => {
     expect(buildSummary(room(), [city], 'es')[6].lines.join('\n')).not.toContain('kg')
   })
   it('sale en inglés cuando se pide', () => {
-    expect(all(buildSummary(room(), [city], 'en'))).toContain('Unconditioned space')
+    expect(all(buildSummary(room(), [city], 'en'))).toContain('Space without air conditioning')
   })
 })
