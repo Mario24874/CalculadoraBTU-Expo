@@ -8,6 +8,10 @@
  *  - Sin ventilación mecánica ni pérdidas por ductos (equipo split sin ductos: Fdl = 0).
  *  - Mascotas: calor = energía metabolizable (RER veterinario × factor); sin fracción latente documentada → se cuenta como sensible.
  *  - Altitud: factor de capacidad TOTAL del equipo (Bard), no carga adicional.
+ *  - Techo expuesto (sin cielo raso bajo ático): el método RLF está calibrado para techos ligeros a 30–40 °N y con una losa expuesta en el
+ *    trópico puede quedar corto (Mario, 28-nov, caso Barquisimeto). Se calcula además una COTA SUPERIOR sin el desfase de la masa:
+ *    temperatura sol-aire Tsa = To + α·Et/ho (definición leída en CUNY; ho = 1/0,25 de ASHRAE F26; no se descuenta el enfriamiento hacia
+ *    el cielo, que solo la bajaría). Se muestra el rango y el equipo se recomienda para el valor alto (regla: siempre el superior).
  */
 import { CL, CS, FFS, fenestrationCF, iac, opaqueCF, pxi, slabCF, infiltrationCfm, leakageArea, UNIT_LEAKAGE_AREA } from './ashrae'
 import {
@@ -107,6 +111,12 @@ export interface SpecificResult {
   /** Carga que debe cubrir el equipo a la altitud del sitio (total / factor de capacidad). */
   requiredAtSite: number
   altitudeFactor: number
+  /** Techo expuesto: carga del método (rlf) y cota superior con el sol a pleno sin desfase (bound, ≥ rlf). null si no aplica. */
+  roofSun: { rlf: number; bound: number } | null
+  /** Total con la cota del techo en lugar del valor del método (= total si no hay roofSun). */
+  totalHigh: number
+  /** totalHigh / factor de altitud: sobre esto se recomienda el equipo. */
+  requiredHighAtSite: number
   equipment: EquipmentSuggestion | null
   warnings: string[]
   /** Datos intermedios útiles para mostrar y probar. */
@@ -222,10 +232,16 @@ export function computeSpecific(inp: SpecificInput): SpecificResult {
 
   // ── Techo ──
   let roofExposedFt2 = 0
+  let roofSun: SpecificResult['roofSun'] = null
   if (inp.roof.above === 'exposed') {
     const { U, kind, absorptance } = roofUAndKind(inp.roof)
     roofExposedFt2 = floorAreaFt2
-    add('roof', floorAreaFt2 * opaqueCF(U, kind, dtF, drF, absorptance))
+    const rlf = floorAreaFt2 * opaqueCF(U, kind, dtF, drF, absorptance)
+    add('roof', rlf)
+    if (kind === 'roofAssembly') {
+      const tSolAirF = c.db1C * F_PER_C + 32 + absorptance * c.irr.H.Et * FILM.exterior
+      roofSun = { rlf, bound: Math.max(rlf, floorAreaFt2 * U * (tSolAirF - (inp.indoorC * F_PER_C + 32))) }
+    }
   } else if (inp.roof.above === 'buffer') {
     const U = 1 / (FILM.interiorDown * 2 + GYPSUM_CEILING_R) // cielo raso de yeso entre dos espacios: dos películas + yeso
     add('roof', floorAreaFt2 * U * (dtF / 2))
@@ -286,11 +302,13 @@ export function computeSpecific(inp: SpecificInput): SpecificResult {
   const total = sensible + latent
   const altitudeFactor = altitudeCapacityFactor(c.elevM)
   const requiredAtSite = total / altitudeFactor
+  const totalHigh = roofSun ? total + (roofSun.bound - roofSun.rlf) : total
+  const requiredHighAtSite = totalHigh / altitudeFactor
   if (windowsAreaFt2 > 0.3 * floorAreaFt2) warnings.push('windowsAbove30pct')
   if (c.elevM * FT_PER_M >= 6500) warnings.push('altitudeAbove6500ft')
   return {
-    breakdown: out, sensible, latent, total, requiredAtSite, altitudeFactor,
-    equipment: suggestEquipment(Math.round(requiredAtSite)), warnings,
+    breakdown: out, sensible, latent, total, requiredAtSite, altitudeFactor, roofSun, totalHigh, requiredHighAtSite,
+    equipment: suggestEquipment(Math.round(requiredHighAtSite)), warnings,
     details: { dtF, drF, areaFt2: floorAreaFt2, exposedFt2: aes, infiltrationCfm: Qi, dW },
   }
 }

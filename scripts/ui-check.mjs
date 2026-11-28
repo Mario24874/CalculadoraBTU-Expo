@@ -163,6 +163,7 @@ try {
   ok('específico: la búsqueda encuentra Caracas', !!cityBtn.asElement())
   await cityBtn.asElement().click(); await page.waitForSelector(q(page, 'sp-city-chosen'))
   ok('específico: muestra la estación meteorológica usada', (await text(page, 'sp-city-chosen')).includes('Estación'))
+  { const s1 = await text(page, 'sp-step-1'); ok('específico: el paso 1 habla en lenguaje llano (sin «diseño»)', s1.includes('días más calurosos') && !s1.includes('diseño'), s1.slice(0, 60)) }
   await page.click(q(page, 'sp-next')); await page.waitForSelector(q(page, 'sp-step-2'))
   await page.click(q(page, 'sp-next'))
   ok('específico: espacio vacío → errores en largo, ancho y alto', await has(page, 'sp-length-error') && await has(page, 'sp-width-error') && await has(page, 'sp-height-error'))
@@ -190,10 +191,11 @@ try {
   ok('específico: resultado con carga positiva y razonable (1.000–40.000 BTU/h)', total > 1000 && total < 40000, String(total))
   ok('específico: muestra el equipo comercial recomendado', await has(page, 'sp-equip-size'))
   ok('específico: muestra el desglose por componente (paredes, ventanas, personas)', await has(page, 'sp-c-walls') && await has(page, 'sp-c-windows') && await has(page, 'sp-c-people'))
+  { const hi = Number((await text(page, 'sp-total-high').catch(() => '0')).replace(/\D/g, '')); ok('específico: techo expuesto muestra rango (valor bajo – valor alto) y su explicación', hi > total && await has(page, 'sp-range-note') && await has(page, 'sp-c-roofSun'), `${total} – ${hi}`) }
   ok('específico: lista lo que el cálculo no sabe', (await text(page, 'sp-limits')).includes('no sabe'))
   await shot(page, '11-especifico-resultado')
   await clickVisible(page, 'lang-toggle')
-  ok('específico: el resultado cambia a inglés', (await text(page, 'sp-result')).includes('Calculated cooling load') || (await text(page, 'sp-limits')).includes('does not know'))
+  ok('específico: el resultado cambia a inglés', (await text(page, 'sp-result')).includes('Heat your unit must remove') && (await text(page, 'sp-limits')).includes('does not know'))
   await clickVisible(page, 'lang-toggle')
   // Resumen de datos, «Cambiar» por grupo y «Recalcular» (pedido de Mario 28-nov)
   const sum = await text(page, 'sp-summary')

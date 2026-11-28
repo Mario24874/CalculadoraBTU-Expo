@@ -172,3 +172,48 @@ describe('altitud y equipo', () => {
     expect(r.total).toBeGreaterThanOrEqual(0)
   })
 })
+
+describe('techo expuesto al sol: rango con cota sin desfase (opción A, 28-nov)', () => {
+  // Caso de Mario: cuarto 3×3×2,5 m en Barquisimeto, platabanda expuesta, 4 paredes hacia espacios sin A/C, 2 personas.
+  const barq: Climate = {
+    db1C: 33, tdC: 17.1, dailyRangeC: 9.9, elevM: 606,
+    irr: { N: irr, NE: irr, E: irr, SE: irr, S: irr, SW: irr, W: irr, NW: irr, H: { Et: 315.1, ED: 268.8, Ed: 46.3 } },
+  }
+  const wall = (o: 'N' | 'E' | 'S' | 'W') => ({ orientation: o, faces: 'buffer' as const, lengthM: 3, material: 'clayBlock', thicknessCm: 15, plaster: true, sunlit: true })
+  const room: SpecificInput = {
+    ...base, climate: barq, lengthM: 3, widthM: 3, heightM: 2.5, people: 2,
+    walls: [wall('N'), wall('E'), wall('S'), wall('W')],
+    roof: { above: 'exposed', material: 'platabanda', thicknessCm: 15, finish: 'asphalt', color: 'medium', ceiling: false },
+    floor: { below: 'ground', cover: 'hard' },
+  }
+  it('la cota del techo sale de la temperatura sol-aire con película exterior 0,25: ≈ 4 487 Btu/h (cálculo aparte)', () => {
+    const r = computeSpecific(room)
+    expect(r.roofSun).not.toBeNull()
+    expect(Math.abs(r.roofSun!.bound - 4487)).toBeLessThan(2)
+    expect(r.roofSun!.rlf).toBeCloseTo(q(r, 'roof').sensible, 6)
+  })
+  it('el total alto suma solo la diferencia del techo', () => {
+    const r = computeSpecific(room)
+    expect(r.totalHigh - r.total).toBeCloseTo(r.roofSun!.bound - r.roofSun!.rlf, 6)
+  })
+  it('se recomienda el equipo para el valor alto: tu cuarto da menos de 5.000 con el método, pero se recomienda 9.000', () => {
+    const r = computeSpecific(room)
+    expect(r.total).toBeLessThan(5000)
+    expect(r.totalHigh).toBeGreaterThan(5000)
+    expect(r.equipment!.recommended).toBe(9000)
+  })
+  it('techo hacia otro piso con A/C o espacio sin A/C: no hay rango', () => {
+    for (const above of ['conditioned', 'buffer'] as const) {
+      const r = computeSpecific({ ...room, roof: { ...room.roof, above } })
+      expect(r.roofSun).toBeNull(); expect(r.totalHigh).toBe(r.total)
+    }
+  })
+  it('con cielo raso bajo ático ventilado el sol no pega directo en el cuarto: no hay rango', () => {
+    const r = computeSpecific({ ...room, roof: { ...room.roof, ceiling: true } })
+    expect(r.roofSun).toBeNull(); expect(r.totalHigh).toBe(r.total)
+  })
+  it('el valor alto nunca es menor que el bajo, aunque el techo esté aislado', () => {
+    const r = computeSpecific({ ...room, roof: { ...room.roof, insulation: { id: 'eps', cm: 10 } } })
+    expect(r.totalHigh).toBeGreaterThanOrEqual(r.total)
+  })
+})

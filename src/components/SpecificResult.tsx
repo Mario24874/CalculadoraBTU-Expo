@@ -22,11 +22,19 @@ export function SpecificResultView({ result, city, db1C, elevM, summary, onChang
   const eq = result.equipment
   const sign = (n: number) => (n < 0 ? '−' : '') + formatBtu(Math.abs(Math.round(n)), lang)
   const row = 'flex-row justify-between py-2 border-b border-gray-100'
+  const extra = result.roofSun ? result.roofSun.bound - result.roofSun.rlf : 0
+  const ranged = Math.round(result.totalHigh) > Math.round(result.total)
   return (
     <View testID="sp-result">
       <View className="mb-5 rounded-3xl bg-emerald-600 p-8">
         <Text className="text-center text-lg text-white">{t('spResultTitle')}</Text>
-        <Text testID="sp-total" className="my-2 text-center text-5xl font-bold text-white">{formatBtu(Math.round(result.total), lang)}</Text>
+        {ranged ? (
+          <View className="my-2 flex-row flex-wrap items-center justify-center">
+            <Text testID="sp-total" className="text-center text-4xl font-bold text-white">{formatBtu(Math.round(result.total), lang)}</Text>
+            <Text className="mx-2 text-3xl font-bold text-white">–</Text>
+            <Text testID="sp-total-high" className="text-center text-4xl font-bold text-white">{formatBtu(Math.round(result.totalHigh), lang)}</Text>
+          </View>
+        ) : <Text testID="sp-total" className="my-2 text-center text-5xl font-bold text-white">{formatBtu(Math.round(result.total), lang)}</Text>}
         <Text className="text-center text-xl text-white">{t('unitBtu')}</Text>
       </View>
 
@@ -39,8 +47,12 @@ export function SpecificResultView({ result, city, db1C, elevM, summary, onChang
           </View>
         ))}
         <View className={row}><Text className="text-gray-600">{t('spSensible')}</Text><Text testID="sp-sensible" className="font-semibold text-gray-800">{formatBtu(Math.round(result.sensible), lang)}</Text></View>
-        <View className="flex-row justify-between pt-2"><Text className="text-gray-600">{t('spLatent')}</Text><Text testID="sp-latent" className="font-semibold text-gray-800">{formatBtu(Math.round(result.latent), lang)}</Text></View>
+        <View className={row}><Text className="text-gray-600">{t('spLatent')}</Text><Text testID="sp-latent" className="font-semibold text-gray-800">{formatBtu(Math.round(result.latent), lang)}</Text></View>
+        {ranged && <View className="flex-row justify-between pt-2"><Text className="text-gray-600">{t('spRoofExtra')}</Text><Text testID="sp-c-roofSun" className="font-semibold text-gray-800">+{formatBtu(Math.round(extra), lang)}</Text></View>}
+
       </View>
+
+      {ranged && <View testID="sp-range-note" className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4"><Text className="text-amber-900">{t('spRangeNote')}</Text></View>}
 
       {eq && (
         <View testID="sp-equip" className="mb-5 rounded-2xl bg-white p-5">
@@ -50,11 +62,12 @@ export function SpecificResultView({ result, city, db1C, elevM, summary, onChang
             {eq.tooBig ? t('equipTooBig')
               : eq.tooSmall ? t('equipTooSmall')
               : eq.exact ? t('equipExact', { size: formatBtu(eq.recommended!, lang) })
+              : ranged ? t('spEquipForHigh', { total: formatBtu(Math.round(result.requiredHighAtSite), lang), size: formatBtu(eq.recommended!, lang), pct: eq.excessPct })
               : t('equipBetween', { total: formatBtu(Math.round(result.requiredAtSite), lang), size: formatBtu(eq.recommended!, lang), pct: eq.excessPct })}
           </Text>
           {result.altitudeFactor < 1 && (
             <Text testID="sp-altitude" className="mb-2 text-sm text-gray-600">
-              {t('spAltitudeNote', { elev: formatDecimal(elevM, lang, 0), pct: formatDecimal(result.altitudeFactor * 100, lang, 1), btu: formatBtu(Math.round(result.requiredAtSite), lang) })}
+              {t('spAltitudeNote', { elev: formatDecimal(elevM, lang, 0), pct: formatDecimal(result.altitudeFactor * 100, lang, 1), btu: formatBtu(Math.round(result.requiredHighAtSite), lang) })}
             </Text>
           )}
           <Text className="mb-2 text-sm text-gray-600">{t('equipHint')}</Text>
