@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
-import { Link } from 'expo-router'
+import { Link, router } from 'expo-router'
 import climate from '../src/content/climate-data.json'
 import { computeSpecific, type SpecificResult } from '../src/lib/specific'
+import { buildSummary, type SummarySection } from '../src/lib/specific-summary'
 import {
   buildInput, defaultForm, filterCities, newDoor, newWall, newWindow, validateStep, COUNTRY_NAME, ORIENTATIONS, ORIENT_LABEL, STEPS,
   type CityData, type Code, type Errors, type SpecificForm,
@@ -32,7 +33,8 @@ export default function SpecificPage() {
   const [step, setStep] = useState(1) // 1..8 = preguntas, 9 = resultado
   const [errors, setErrors] = useState<Errors>({})
   const [query, setQuery] = useState('')
-  const [out, setOut] = useState<{ result: SpecificResult; city: CityData; db1C: number; elevM: number } | null>(null)
+  const [out, setOut] = useState<{ result: SpecificResult; city: CityData; db1C: number; elevM: number; summary: SummarySection[] } | null>(null)
+  const [editing, setEditing] = useState(false) // corrigiendo datos desde el resultado: cualquier paso puede recalcular
   const [fatal, setFatal] = useState<string | null>(null)
 
   const upd = (patch: Partial<SpecificForm>) => { setForm((f) => ({ ...f, ...patch })); setErrors({}) }
@@ -48,19 +50,27 @@ export default function SpecificPage() {
     const r = validateStep(step, form, CITIES)
     if (!r.ok) return setErrors(r.errors)
     setErrors({})
-    if (step < STEPS) return setStep(step + 1)
+    if (step < STEPS && !editing) return setStep(step + 1)
     const b = buildInput(form, CITIES)
     if (!b.ok) { setStep(b.step); return setErrors(b.errors) }
     try {
-      setOut({ result: computeSpecific(b.input), city: b.city, db1C: b.input.climate.db1C, elevM: b.input.climate.elevM })
+      setOut({ result: computeSpecific(b.input), city: b.city, db1C: b.input.climate.db1C, elevM: b.input.climate.elevM, summary: buildSummary(form, CITIES, lang) })
       setFatal(null)
+      setEditing(false)
       setStep(STEPS + 1)
     } catch (e) {
       console.error('[btu] el cálculo específico falló con datos ya validados', e)
       setFatal(t('errUnexpected'))
     }
   }
-  const reset = () => { setForm(defaultForm()); setStep(1); setErrors({}); setOut(null); setFatal(null); setQuery('') }
+  const editFrom = (n: number) => { setEditing(true); setErrors({}); setFatal(null); setStep(n) }
+  const goBack = () => {
+    setErrors({})
+    if (editing) { setEditing(false); return setStep(STEPS + 1) } // cancelar la corrección: el resultado sigue siendo el de los datos anteriores
+    if (step > 1) return setStep(step - 1)
+    router.navigate('/')
+  }
+  const reset = () => { setEditing(false); setForm(defaultForm()); setStep(1); setErrors({}); setOut(null); setFatal(null); setQuery('') }
 
   const setWall = (i: number, p: Partial<SpecificForm['walls'][number]>) => upd({ walls: form.walls.map((w, k) => (k === i ? { ...w, ...p } : w)) })
   const setWin = (i: number, p: Partial<SpecificForm['windows'][number]>) => upd({ windows: form.windows.map((w, k) => (k === i ? { ...w, ...p } : w)) })
@@ -292,26 +302,29 @@ export default function SpecificPage() {
             </View>
           )}
 
-          {step === STEPS + 1 && out && <SpecificResultView result={out.result} city={out.city} db1C={out.db1C} elevM={out.elevM} />}
+          {step === STEPS + 1 && out && <SpecificResultView result={out.result} city={out.city} db1C={out.db1C} elevM={out.elevM} summary={out.summary} onChange={editFrom} />}
 
-          {Object.keys(errors).length > 0 && <Text testID="sp-errors" accessibilityRole="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-red-700">{t('spFixErrors')}</Text>}
-          {fatal ? <Text testID="sp-fatal" accessibilityRole="alert" className="mt-3 rounded-xl bg-red-50 p-4 text-red-700">{fatal}</Text> : null}
-
-          <View className="mt-4 flex-row gap-3">
+        </View>
+      </ScrollView>
+      <View testID="sp-nav" className="w-full items-center border-t border-gray-200 bg-white px-5 py-3">
+        <View className="w-full max-w-md">
+          {Object.keys(errors).length > 0 && <Text testID="sp-errors" accessibilityRole="alert" className="mb-2 rounded-xl bg-red-50 p-3 text-red-700">{t('spFixErrors')}</Text>}
+          {fatal ? <Text testID="sp-fatal" accessibilityRole="alert" className="mb-2 rounded-xl bg-red-50 p-4 text-red-700">{fatal}</Text> : null}
+          <View className="flex-row gap-3">
             {step === STEPS + 1 ? (
               <>
-                <Pressable testID="sp-edit" accessibilityRole="button" onPress={() => setStep(1)} className={secondary}><Text className="text-center text-lg font-bold text-gray-700">{t('editData')}</Text></Pressable>
+                <Pressable testID="sp-edit" accessibilityRole="button" onPress={() => editFrom(1)} className={secondary}><Text className="text-center text-lg font-bold text-gray-700">{t('editData')}</Text></Pressable>
                 <Pressable testID="sp-new" accessibilityRole="button" onPress={reset} className={primary}><Text className="text-center text-lg font-bold text-white">{t('newCalc')}</Text></Pressable>
               </>
             ) : (
               <>
-                {step > 1 && <Pressable testID="sp-back" accessibilityRole="button" onPress={() => { setErrors({}); setStep(step - 1) }} className={secondary}><Text className="text-lg font-bold text-gray-700">{t('back')}</Text></Pressable>}
-                <Pressable testID="sp-next" accessibilityRole="button" onPress={next} className={primary}><Text className="text-lg font-bold text-white">{step === STEPS ? t('calculate') : t('next')}</Text></Pressable>
+                <Pressable testID="sp-back" accessibilityRole="button" onPress={goBack} className={secondary}><Text className="text-lg font-bold text-gray-700">{editing ? t('spCancelEdit') : t('back')}</Text></Pressable>
+                <Pressable testID="sp-next" accessibilityRole="button" onPress={next} className={primary}><Text className="text-lg font-bold text-white">{editing ? t('spRecalc') : step === STEPS ? t('calculate') : t('next')}</Text></Pressable>
               </>
             )}
           </View>
         </View>
-      </ScrollView>
+      </View>
     </KeyboardAvoidingView>
   )
 }

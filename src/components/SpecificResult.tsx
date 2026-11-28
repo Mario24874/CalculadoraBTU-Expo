@@ -6,6 +6,7 @@ import type { CityData } from '../lib/specific-form'
 import { formatBtu, formatDecimal } from '../lib/format'
 import { useLang } from '../lib/lang'
 import type { Key } from '../lib/i18n'
+import type { SummarySection } from '../lib/specific-summary'
 
 const COMPONENT_KEY: Record<string, Key> = {
   walls: 'spC_walls', roof: 'spC_roof', floor: 'spC_floor', windows: 'spC_windows', doors: 'spC_doors', infiltration: 'spC_infiltration',
@@ -16,7 +17,7 @@ const WARN_KEY: Record<string, Key> = {
 }
 const LIMITS: Key[] = ['spLim1', 'spLim2', 'spLim3', 'spLim4', 'spLim5', 'spLim6', 'spLim7', 'spLim8']
 
-export function SpecificResultView({ result, city, db1C, elevM }: { result: SpecificResult; city: CityData; db1C: number; elevM: number }) {
+export function SpecificResultView({ result, city, db1C, elevM, summary, onChange }: { result: SpecificResult; city: CityData; db1C: number; elevM: number; summary: SummarySection[]; onChange: (step: number) => void }) {
   const { t, lang } = useLang()
   const eq = result.equipment
   const sign = (n: number) => (n < 0 ? '−' : '') + formatBtu(Math.abs(Math.round(n)), lang)
@@ -60,6 +61,19 @@ export function SpecificResultView({ result, city, db1C, elevM }: { result: Spec
           <Text className="text-xs text-gray-500">{t('equipSource')}</Text>
         </View>
       )}
+
+      <View testID="sp-summary" className="mb-5 rounded-2xl bg-white p-5">
+        <Text className="mb-2 font-semibold text-gray-800">{t('spSummaryTitle')}</Text>
+        {summary.map((s) => (
+          <View key={s.step} testID={`sp-sum-${s.step}`} className="border-b border-gray-100 py-2">
+            <View className="flex-row items-center justify-between">
+              <Text className="font-semibold text-gray-700">{t(s.title)}</Text>
+              <Pressable testID={`sp-sum-${s.step}-change`} accessibilityRole="button" onPress={() => onChange(s.step)} className="min-h-[44px] justify-center px-2"><Text className="font-semibold text-blue-700">{t('spChange')}</Text></Pressable>
+            </View>
+            {s.lines.map((l, i) => <Text key={i} className="text-sm text-gray-600">{l}</Text>)}
+          </View>
+        ))}
+      </View>
 
       <View className="mb-5 gap-3">
         {result.warnings.map((w) => (
