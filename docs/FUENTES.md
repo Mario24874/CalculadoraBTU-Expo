@@ -28,3 +28,19 @@ Leídos como TEXTO LITERAL el 27-nov-2026 (PDF descargado y extraído con `pdfto
 - Factores numéricos por clima, altitud o techo alto (ENERGY STAR no los da; el techo alto solo avisa).
 - Inversor vs. no inversor: ni el DOE (la página `…/ductless-mini-split-heat-pumps` da 404) ni ENERGY STAR (la página no menciona inversor ni velocidad variable) lo respaldan.
 - Páginas que no dieron capacidades: Daikin y Carrier (modelos sin BTU/h), LG US (404), LG Colombia (por categorías), Midea (no abrió).
+
+## Fuentes del cálculo específico (leídas el 28-nov-2026)
+Detalle de validación en `/root/store-productos/docs/investigacion-btu-raw/clima-validacion/README.md`.
+- ASHRAE Handbook—Fundamentals cap. 17 (método RLF y ejemplo resuelto): https://handbook.ashrae.org/Handbooks/F17/IP/f17_ch17/f17_ch17_ip.aspx — el motor reproduce el ejemplo: 14.476 vs 14.453 Btu/h (+0,16 %).
+- ASHRAE Handbook—Fundamentals cap. 26 (propiedades de materiales): https://handbook.ashrae.org/Handbooks/F21/IP/f21_ch26/f21_ch26_ip.aspx — R de bloque, ladrillo, concreto, madera, fibrocemento, yeso, aislantes (extremo conservador).
+- NOAA NCEI ISD (temperaturas de diseño, estaciones, 2016–2020): https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database — validado con Atlanta (ASHRAE 91,5 °F; calculado 91,9 °F). Licencia: registro AWS «uso libre con atribución» vs readme NCEI «datos no-EE. UU. sin redistribución (OMM Res. 40)»: se publican solo cifras derivadas.
+- PVGIS © Comunidades Europeas (irradiancia por orientación): https://re.jrc.ec.europa.eu/pvg_tools/en/ — contra Tabla 10 de ASHRAE: E/O/S +2 a +9 %, norte +22 a +36 % (decisión de Mario del 28-nov: usarlo en todas las orientaciones y declararlo).
+- GeoNames (CC BY 4.0): https://www.geonames.org/
+- NYC HPD, Equipment Right-Sizing Guidelines (espacios conectados = un solo espacio; sin factores de seguridad sin fuente): https://www.nyc.gov/assets/hpd/downloads/pdfs/services/equipment-right-sizing-guidelines.pdf
+- ICC, CodeNotes de Manual J (230 sensibles + 200 latentes por persona; cocina 1.200): https://www.iccsafe.org/wp-content/uploads/17-14144_PMG_CodeNotes_Manual_J_FINAL_HIRES_noCrops.pdf (lista de verificación, no el texto de Manual J)
+- Virginia Cooperative Extension BSE-301 (vatios de placa): https://pubs.ext.vt.edu/2901/2901-9014.html
+- Merck Veterinary Manual (RER = 70·kg^0,75): https://www.merckvetmanual.com/management-and-nutrition/nutrition-small-animals/nutritional-requirements-of-small-animals
+- Berger, Essah y Blanusa 2024 (plantas, 58 g/día en verano): https://centaur.reading.ac.uk/115288/
+- NIST (1 W = 3,41214 Btu/h): https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors
+- Bard F1993 (factor de capacidad por altitud): https://docs.bardwallmount.com/digcat/S3364_TechDoc_CD/TechDoc-PDF/F1993.pdf
+Psicrometría: fórmula de Magnus, error < 0,25 % frente a IAPWS-IF97 (0–35 °C), comprobado con el paquete `iapws` el 28-nov.

@@ -68,8 +68,8 @@ export const GUIDE: GuideSection[] = [
         es: 'Montaña o clima fresco: el DOE dice que la ventilación es la forma más económica y eficiente de enfriar una casa, y que en climas más frescos conviene aprovechar el viento; abrir ventanas para crear una corriente cruzada es la estrategia más simple. ENERGY STAR indica que muchos minisplit certificados calefaccionan bien incluso en climas muy fríos.',
         en: 'Mountain or cool climate: the DOE says ventilation is the least expensive and most energy-efficient way to cool a home, and that in cooler climates you can take advantage of the wind; opening windows to create a cross breeze is the simplest strategy. ENERGY STAR says many certified mini splits heat well even in the coldest climates.' } },
       { id: 'altitude', kind: 'limit', sources: [], text: {
-        es: 'Altitud (y nivel del mar): no hay una fuente verificada sobre cuánto cambia la capacidad de un aire acondicionado con la altura, así que la app no aplica ningún ajuste. Consulta la ficha técnica del fabricante o a un técnico.',
-        en: 'Altitude (and sea level): there is no verified source on how much an air conditioner’s capacity changes with elevation, so the app applies no adjustment. Check the manufacturer’s data sheet or ask a technician.' } },
+        es: 'Altitud (y nivel del mar): no hay una fuente verificada sobre cuánto cambia la capacidad de un aire acondicionado con la altura, así que el cálculo básico no aplica ningún ajuste. El cálculo específico sí aplica el factor de capacidad por altitud de un fabricante (Bard), que él mismo presenta como una guía. Consulta la ficha técnica de tu equipo o a un técnico.',
+        en: 'Altitude (and sea level): there is no verified source on how much an air conditioner’s capacity changes with elevation, so the basic calculation applies no adjustment. The specific calculation does apply one manufacturer’s altitude capacity factor (Bard), which the maker itself presents as a guide. Check your unit’s data sheet or ask a technician.' } },
     ],
   },
   {
@@ -92,7 +92,7 @@ export const GUIDE: GuideSection[] = [
 /** Lo que la app NO afirma por falta de fuente verificada (se muestra al pie de la pantalla de fuentes). */
 export const LIMITS: Bilingual[] = [
   { es: 'Inversor frente a no inversor: ni el DOE ni ENERGY STAR (en las páginas leídas) lo respaldan, así que no se afirma nada.', en: 'Inverter vs. non-inverter: neither the DOE nor ENERGY STAR (in the pages read) supports it, so nothing is claimed.' },
-  { es: 'Factores numéricos por clima, altitud o techo alto: ENERGY STAR no los da. El techo alto solo avisa; la altitud no se ajusta.', en: 'Numeric factors for climate, altitude or tall ceilings: ENERGY STAR gives none. A tall ceiling only warns; altitude is not adjusted.' },
+  { es: 'Factores numéricos por clima, altitud o techo alto: ENERGY STAR no los da. El techo alto solo avisa; el cálculo básico no ajusta la altitud.', en: 'Numeric factors for climate, altitude or tall ceilings: ENERGY STAR gives none. A tall ceiling only warns; altitude is not adjusted.' },
   { es: 'Tamaño de 15.000 BTU/h: sale de la lista de tamaños de un solo fabricante (Fujitsu General/AIRSTAGE), sin fila de modelo en las páginas leídas; 5.000 y 30.000 salen de la tabla de ENERGY STAR. Se incluyen por indicación del propietario de la app.', en: '15,000 BTU/h size: it comes from a single manufacturer’s size list (Fujitsu General/AIRSTAGE), with no model row on the pages read; 5,000 and 30,000 come from the ENERGY STAR chart. They are included at the app owner’s direction.' },
   { es: 'Qué hacer con el equipo fuera de temporada y protección contra corrosión costera: sin fuente verificada.', en: 'What to do with the unit off season and coastal-corrosion protection: no verified source.' },
 ]

@@ -3,6 +3,8 @@ import { GUIDE, LIMITS } from './guide'
 import { SOURCES } from './sources'
 
 const ids = Object.keys(SOURCES)
+/** Fuentes del cálculo específico (se muestran en la pantalla de fuentes, no en la guía). */
+const SPECIFIC_SOURCES = ['ashrae_f17', 'ashrae_f26', 'noaa_isd', 'pvgis', 'geonames', 'nyc_hpd', 'icc_manualj', 'vt_watts', 'merck_rer', 'berger_plants', 'nist_btu', 'bard_altitude']
 
 describe('fuentes', () => {
   it('hay fuentes y cada una tiene organización, título, URL https y fecha de verificación', () => {
@@ -11,7 +13,7 @@ describe('fuentes', () => {
       expect(s.org.trim(), id).not.toBe('')
       expect(s.title.es.trim() && s.title.en.trim(), id).toBeTruthy()
       expect(s.url, id).toMatch(/^https:\/\/[^\s]+$/)
-      expect(s.verified, id).toBe('2026-11-27')
+      expect(['2026-11-27', '2026-11-28'], id).toContain(s.verified)
       expect(s.note.es.trim() && s.note.en.trim(), id).toBeTruthy()
     }
   })
@@ -51,7 +53,7 @@ describe('guía', () => {
     expect(new Set(all).size).toBe(all.length)
   })
   it('cada fuente referenciada se usa en la guía o en los tamaños de equipos (no hay fuentes huérfanas)', () => {
-    const usadas = new Set([...items.flatMap((i) => i.sources), 'lg_brochure', 'fujitsu_altair700', 'fujitsu_altair300', 'es_room_ac'])
+    const usadas = new Set([...items.flatMap((i) => i.sources), 'lg_brochure', 'fujitsu_altair700', 'fujitsu_altair300', 'es_room_ac', ...SPECIFIC_SOURCES])
     for (const id of ids) expect(usadas.has(id), `fuente sin uso: ${id}`).toBe(true)
   })
   it('NO se afirma nada sobre inversor (sin fuente verificada) ni se inventan cifras de altitud', () => {
