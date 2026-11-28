@@ -52,26 +52,49 @@ export interface DesignConditions {
 
 const NEAR_BAND_C = 0.55
 
-export function designConditions(hours: HourObs[]): DesignConditions {
+export interface DesignOptions {
+  /** Horas esperadas en el período (años × 8 760). Activa el percentil ponderado por hora local para series con huecos. */
+  expectedHours?: number
+  /** Longitud de la estación (°): permite conocer la hora local (≈ longitud/15) y aceptar días sin observaciones nocturnas. */
+  lonDeg?: number
+}
+
+const localHour = (time: string, lonDeg: number) => (((Number(time.slice(11, 13)) + Math.round(lonDeg / 15)) % 24) + 24) % 24
+
+export function designConditions(hours: HourObs[], opts: DesignOptions = {}): DesignConditions {
   const ok = hours.filter((h) => Number.isFinite(h.t) && Number.isFinite(h.td))
   if (ok.length === 0) throw new Error('designConditions: sin datos válidos')
   const sorted = ok.map((h) => h.t).sort((a, b) => a - b)
   const n = sorted.length
-  const pct = (p: number) => sorted[Math.min(n - 1, Math.floor(n * (1 - p / 100)))]
+  let pct = (p: number) => sorted[Math.min(n - 1, Math.floor(n * (1 - p / 100)))]
+  if (opts.expectedHours !== undefined && opts.lonDeg !== undefined) {
+    // Percentil ponderado: cada observación pesa (días esperados / observaciones de su hora local), con tope 5. Las horas nocturnas ausentes
+    // son más frías que el valor de diseño (que ocurre por la tarde), así que no cambian el percentil; los huecos diurnos sí se reponen.
+    const expectedDays = opts.expectedHours / 24
+    const count = new Array<number>(24).fill(0)
+    for (const h of ok) count[localHour(h.time, opts.lonDeg)]++
+    const weighted = ok.map((h) => ({ t: h.t, w: Math.min(5, Math.max(1, expectedDays / count[localHour(h.time, opts.lonDeg!)])) })).sort((a, b) => b.t - a.t)
+    pct = (p: number) => {
+      const target = (p / 100) * opts.expectedHours!
+      let acc = 0
+      for (const x of weighted) { acc += x.w; if (acc >= target) return x.t }
+      return weighted[weighted.length - 1].t
+    }
+  }
   const db1 = pct(1)
 
   const near = ok.filter((h) => Math.abs(h.t - db1) <= NEAR_BAND_C)
   const tdCoincident1 = near.reduce((s, h) => s + h.td, 0) / near.length
 
   const byMonth = new Map<number, number[]>()
-  const byDay = new Map<string, number[]>()
+  const byDay = new Map<string, Array<{ t: number; lh: number }>>()
   for (const h of ok) {
     const m = Number(h.time.slice(5, 7))
     if (!byMonth.has(m)) byMonth.set(m, [])
     byMonth.get(m)!.push(h.t)
     const d = h.time.slice(0, 10)
     if (!byDay.has(d)) byDay.set(d, [])
-    byDay.get(d)!.push(h.t)
+    byDay.get(d)!.push({ t: h.t, lh: opts.lonDeg === undefined ? -1 : localHour(h.time, opts.lonDeg) })
   }
   let hotMonth = 0
   let hotMean = -Infinity
@@ -82,10 +105,15 @@ export function designConditions(hours: HourObs[]): DesignConditions {
       hotMonth = m
     }
   }
-  // Rango diario del mes más cálido: solo días con ≥ 20 horas de dato.
+  // Rango diario del mes más cálido: días con ≥ 20 horas de dato; con la longitud conocida también valen días sin noche
+  // (≥ 6 observaciones, con una al amanecer —5 a 8 h locales— y otra por la tarde —12 a 17 h—).
   const ranges: number[] = []
-  for (const [d, v] of byDay)
-    if (Number(d.slice(5, 7)) === hotMonth && v.length >= 20) ranges.push(Math.max(...v) - Math.min(...v))
+  for (const [d, v] of byDay) {
+    if (Number(d.slice(5, 7)) !== hotMonth) continue
+    const complete = v.length >= 20
+    const partial = opts.lonDeg !== undefined && v.length >= 6 && v.some((x) => x.lh >= 5 && x.lh <= 8) && v.some((x) => x.lh >= 12 && x.lh <= 17)
+    if (complete || partial) { const ts = v.map((x) => x.t); ranges.push(Math.max(...ts) - Math.min(...ts)) }
+  }
   if (ranges.length === 0) throw new Error(`designConditions: el mes más cálido (${hotMonth}) no tiene días completos`)
 
   return {

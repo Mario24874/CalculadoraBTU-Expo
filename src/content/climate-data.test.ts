@@ -35,10 +35,18 @@ describe('datos de clima compilados (src/content/climate-data.json)', () => {
       expect(c.irr.H.Et, c.name).toBeGreaterThan(maxV * 0.8)
     }
   })
-  it('el hemisferio sur invierte el sol: en Buenos Aires la fachada norte recibe más que la sur en su mes de diseño', () => {
-    const ba = cities.find((c) => c.name.includes('Buenos Aires') || c.country === 'AR')
-    if (!ba) return
-    expect(ba.irr.N.Et).toBeGreaterThan(ba.irr.S.Et)
+  it('en latitudes medias (≥ 25°) la fachada que mira al ecuador recibe más que la opuesta, en ambos hemisferios', () => {
+    // Regresión: PVGIS trataba aspect=0 de forma especial en el hemisferio sur y daba el muro sur como un plano inclinado.
+    const medias = cities.filter((c) => Math.abs(c.lat) >= 25)
+    expect(medias.length).toBeGreaterThan(20)
+    for (const c of medias) {
+      const sol = c.lat > 0 ? c.irr.S.Et : c.irr.N.Et
+      const opuesta = c.lat > 0 ? c.irr.N.Et : c.irr.S.Et
+      expect(sol, `${c.name} (${c.lat})`).toBeGreaterThan(opuesta)
+    }
+  })
+  it('ninguna fachada vertical supera el 95 % de la horizontal (un muro no recibe más que el suelo en el pico)', () => {
+    for (const c of cities) for (const o of ORIENTATIONS) expect(c.irr[o].Et, `${c.name} ${o}`).toBeLessThan(c.irr.H.Et * 0.95)
   })
   it('cada ciudad produce un cálculo completo sin errores', () => {
     for (const c of cities) {

@@ -13,7 +13,7 @@ const CUOTAS: Record<string, number> = {
 const MAX_KM = 60
 const MAX_DELTA_ELEV_M = 200
 
-export interface City { id: number; name: string; country: string; lat: number; lon: number; elevM: number; pop: number }
+export interface City { id: number; name: string; country: string; lat: number; lon: number; elevM: number; /** Altitud declarada en GeoNames (puede faltar); la estación vale si CUALQUIERA de las dos altitudes está a ≤ 200 m. */ elevDeclared: number | null; pop: number }
 export interface Station { id: string; icao: string; name: string; lat: number; lon: number; elevM: number }
 
 function haversineKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
@@ -28,8 +28,12 @@ export function readCities(path: string): City[] {
   for (const line of readFileSync(path, 'utf8').split('\n')) {
     const f = line.split('\t')
     if (f.length < 18) continue
-    const elev = Number(f[15]) || Number(f[16])
-    out.push({ id: Number(f[0]), name: f[1], country: f[8], lat: Number(f[4]), lon: Number(f[5]), elevM: Number.isFinite(elev) ? elev : 0, pop: Number(f[14]) })
+    // GeoNames usa -9999 como «sin dato» en la altitud: se prefiere el modelo digital de elevación (columna dem) y luego la altitud declarada.
+    const valid = (x: number) => Number.isFinite(x) && x > -500
+    const dem = Number(f[16]), declared = Number(f[15])
+    // 0 es el valor por defecto de GeoNames cuando falta la altitud declarada: se trata como dato ausente.
+    const elev = valid(dem) ? dem : valid(declared) && declared !== 0 ? declared : 0
+    out.push({ id: Number(f[0]), name: f[1], country: f[8], lat: Number(f[4]), lon: Number(f[5]), elevM: elev, elevDeclared: valid(declared) && declared !== 0 ? declared : null, pop: Number(f[14]) })
   }
   return out
 }
@@ -51,7 +55,7 @@ export function readStations(path: string): Station[] {
 
 export function candidates(city: City, stations: Station[], n = 3): Array<Station & { km: number; dElev: number }> {
   return stations
-    .map((s) => ({ ...s, km: haversineKm(city, s), dElev: Math.abs(s.elevM - city.elevM) }))
+    .map((s) => ({ ...s, km: haversineKm(city, s), dElev: Math.min(Math.abs(s.elevM - city.elevM), city.elevDeclared === null ? Infinity : Math.abs(s.elevM - city.elevDeclared)) }))
     .filter((s) => s.km <= MAX_KM && s.dElev <= MAX_DELTA_ELEV_M)
     .sort((a, b) => a.km - b.km)
     .slice(0, n)

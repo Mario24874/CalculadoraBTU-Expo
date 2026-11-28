@@ -67,6 +67,31 @@ describe('designConditions (método NOAA/NCDC: percentil de todas las horas)', (
   })
 })
 
+describe('designConditions con huecos nocturnos (estaciones de aeropuerto que no observan de noche)', () => {
+  /** 28 días con ciclo diario: máx 33 °C a las 15 h locales, mín 21 °C a las 5 h; algunos días más calientes. Longitud 0: hora local = hora UTC. */
+  const full: Array<{ time: string; t: number; td: number }> = []
+  for (let d = 0; d < 28; d++)
+    for (let h = 0; h < 24; h++) {
+      const base = 27 + 6 * Math.cos(((h - 15) / 24) * 2 * Math.PI) + (d % 10) * 0.3
+      full.push({ time: `2018-07-${String(d + 1).padStart(2, '0')}T${String(h).padStart(2, '0')}`, t: Math.round(base * 10) / 10, td: base - 8 })
+    }
+  const sinNoche = full.filter((x) => Number(x.time.slice(11, 13)) >= 6)
+  it('con opciones de longitud, el BS 1 % de la serie sin noche coincide con el de la serie completa (±0,3 °C)', () => {
+    const a = designConditions(full)
+    const b = designConditions(sinNoche, { expectedHours: full.length, lonDeg: 0 })
+    expect(Math.abs(a.db1 - b.db1)).toBeLessThan(0.3)
+  })
+  it('rango diario con días parciales (6–23 h locales): no pasa de 2,5 °C de diferencia y SUBESTIMA (el mínimo real ocurre antes de las 6 h), lo que es conservador porque el rango resta carga', () => {
+    const a = designConditions(full)
+    const b = designConditions(sinNoche, { expectedHours: full.length, lonDeg: 0 })
+    expect(a.dailyRangeC - b.dailyRangeC).toBeGreaterThanOrEqual(0)
+    expect(a.dailyRangeC - b.dailyRangeC).toBeLessThan(2.5)
+  })
+  it('sin opciones, esos días parciales no cuentan y falla ruidosamente (comportamiento previo)', () => {
+    expect(() => designConditions(sinNoche)).toThrow(/días completos/)
+  })
+})
+
 describe('peakIrradiance (pico de una orientación en el mes de diseño)', () => {
   const W = WM2_PER_BTUH_FT2
   // 3 días del mes 7 con picos de total 300, 400, 500 W/m²; y un día del mes 1 con 900 (debe ignorarse)

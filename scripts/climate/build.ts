@@ -18,8 +18,12 @@ const ISD_URL = (year: number, id: string) => `https://noaa-global-hourly-pds.s3
 const PVGIS_URL = (lat: number, lon: number, angle: number, aspect: number) =>
   `https://re.jrc.ec.europa.eu/api/v5_3/seriescalc?lat=${lat}&lon=${lon}&startyear=${YEARS[0]}&endyear=${YEARS[YEARS.length - 1]}&angle=${angle}&aspect=${aspect}&components=1&outputformat=json&pvcalculation=0`
 
-/** Fachadas verticales (acimut PVGIS: 0 sur, 90 oeste, −90 este, 180 norte) y horizontal. */
-export const SURFACES = { N: [90, 180], NE: [90, -135], E: [90, -90], SE: [90, -45], S: [90, 0], SW: [90, 45], W: [90, 90], NW: [90, 135], H: [0, 0] } as const
+/**
+ * Fachadas verticales (acimut PVGIS: 0 sur, 90 oeste, −90 este, 180 norte) y horizontal.
+ * OJO: PVGIS trata `aspect=0` de forma especial en el hemisferio sur (devuelve un plano inclinado, no un muro vertical: 872 W/m² de directa al mediodía
+ * en Buenos Aires donde un muro sur recibe ≈ 0). Se usa 0,5° para el sur; en el hemisferio norte da lo mismo (35 °N julio: 125,9 vs 126,0 Btu/h·ft²).
+ */
+export const SURFACES = { N: [90, 180], NE: [90, -135], E: [90, -90], SE: [90, -45], S: [90, 0.5], SW: [90, 45], W: [90, 90], NW: [90, 135], H: [0, 0] } as const
 export type SurfaceKey = keyof typeof SURFACES
 
 export async function fetchRetry(url: string, tries = 4): Promise<Response> {
@@ -79,7 +83,7 @@ export function parseIsd(csv: string): HourObs[] {
   return [...best].map(([time, v]) => ({ time, t: v.t, td: v.td }))
 }
 
-async function isdYear(id: string, year: number): Promise<HourObs[]> {
+export async function isdYear(id: string, year: number): Promise<HourObs[]> {
   const f = `${CACHE}/isd/${id}_${year}.json`
   if (existsSync(f)) return JSON.parse(readFileSync(f, 'utf8'))
   const csv = await (await fetchRetry(ISD_URL(year, id))).text()
@@ -108,13 +112,34 @@ async function pvgisPeak(cityId: number, lat: number, lon: number, s: SurfaceKey
   return p
 }
 
+/** Nivel 2: junta los años 2010–2024 con cobertura anual ≥ 30 %; exige ≥ 2 años, el día bien cubierto y amanecer con datos. */
+async function pooledObs(id: string, lon: number): Promise<{ obs: HourObs[]; years: number[] } | null> {
+  const obs: HourObs[] = []
+  const years: number[] = []
+  for (let y = 2010; y <= 2024; y++) {
+    let o: HourObs[] = []
+    try { o = await isdYear(id, y) } catch { continue }
+    if (o.length / 8760 >= 0.3) { obs.push(...o); years.push(y) }
+  }
+  if (years.length < 2) return null
+  // Estaciones de aeropuerto sin observaciones nocturnas: basta que el día (8–19 h locales) esté cubierto (≥ 40 % de los días; validado con Atlanta degradada a 40 %)
+  // y haya datos al amanecer (6–7 h, ≥ 20 %) para el rango diario. La noche no afecta a la temperatura de diseño, que es de tarde.
+  const off = Math.round(lon / 15)
+  const byHour = new Array<number>(24).fill(0)
+  for (const h of obs) byHour[(((Number(h.time.slice(11, 13)) + off) % 24) + 24) % 24]++
+  const days = 365 * years.length
+  for (let h = 8; h <= 19; h++) if (byHour[h] < 0.4 * days) return null
+  for (const h of [6, 7]) if (byHour[h] < 0.2 * days) return null
+  return { obs, years }
+}
+
 const r1 = (x: number) => Math.round(x * 10) / 10
 
 async function main() {
   const selected: any[] = JSON.parse(readFileSync(`${CACHE}/selected.json`, 'utf8'))
   const withCand = selected.filter((c) => c.candidates.length)
 
-  // Fase 1: cobertura 2018 de cada estación candidata
+  // Nivel 1: cobertura 2018 de cada estación candidata (≥ 70 % de las horas) → se usan 2016–2020 (misma base que la validación con Atlanta)
   const uniq = [...new Set(withCand.flatMap((c) => c.candidates.map((s: any) => s.id as string)))]
   const coverage = new Map<string, number>()
   console.log(`fase 1: ${uniq.length} estaciones candidatas`)
@@ -125,27 +150,64 @@ async function main() {
     } catch { coverage.set(id, 0) }
     if (i % 20 === 0) console.log(`  fase 1: ${i}/${uniq.length}`)
   })
+  type Pick = { c: any; st: any; label: string; obs?: HourObs[]; opts?: { expectedHours: number; lonDeg: number } }
+  const assigned: Pick[] = []
+  const unassigned: any[] = []
+  for (const c of withCand) {
+    const st = c.candidates.find((s: any) => (coverage.get(s.id) ?? 0) >= MIN_COVERAGE)
+    if (st) assigned.push({ c, st, label: `${YEARS[0]}–${YEARS[YEARS.length - 1]}` })
+    else unassigned.push(c)
+  }
+  console.log(`nivel 1: ${assigned.length} ciudades; sin cumplir 2016–2020: ${unassigned.length}`)
 
-  const assigned = withCand
-    .map((c) => ({ c, st: c.candidates.find((s: any) => (coverage.get(s.id) ?? 0) >= MIN_COVERAGE) }))
-    .filter((x) => x.st)
-  console.log(`ciudades con estación válida (≥${MIN_COVERAGE * 100} % de horas): ${assigned.length}/${selected.length}`)
+  // Nivel 2: años 2010–2024 con ≥ 30 % de cobertura anual, mínimo 2 años y datos en cada hora local del día (≥ 25 % de los días)
+  const need = [...new Set(unassigned.flatMap((c) => c.candidates.map((s: any) => s.id as string)))]
+  const pooledBy = new Map<string, { obs: HourObs[]; years: number[] } | null>()
+  const lonOf = new Map<string, number>(unassigned.flatMap((c) => c.candidates.map((s: any) => [s.id, s.lon] as [string, number])))
+  await pool(need, 3, async (id, i) => {
+    pooledBy.set(id, await pooledObs(id, lonOf.get(id)!))
+    if (i % 10 === 0) console.log(`  nivel 2: ${i}/${need.length}`)
+  })
+  for (const c of unassigned) {
+    const st = c.candidates.find((s: any) => pooledBy.get(s.id))
+    if (!st) continue
+    const p = pooledBy.get(st.id)!
+    assigned.push({ c, st, label: `${p.years[0]}–${p.years[p.years.length - 1]} (${p.years.length} años con datos)`, obs: p.obs, opts: { expectedHours: p.years.length * 8760, lonDeg: st.lon } })
+  }
+  console.log(`ciudades con estación válida: ${assigned.length}/${selected.length}`)
 
-  // Fase 2: diseño con 5 años
-  const stIds = [...new Set(assigned.map((x) => x.st.id as string))]
-  const design = new Map<string, ReturnType<typeof designConditions>>()
-  await pool(stIds, 3, async (id, i) => {
-    const all: HourObs[] = []
-    for (const y of YEARS) { try { all.push(...(await isdYear(id, y))) } catch { /* año faltante: se cubre con los demás */ } }
-    try { design.set(id, designConditions(all)) } catch (e) { console.error('diseño falló', id, String(e)) }
-    if (i % 10 === 0) console.log(`  fase 2: ${i}/${stIds.length}`)
+  // Fase 2: condiciones de diseño por ciudad
+  const design = new Map<number, ReturnType<typeof designConditions>>()
+  await pool(assigned, 3, async (x, i) => {
+    let obs = x.obs
+    if (!obs) {
+      obs = []
+      for (const y of YEARS) { try { obs.push(...(await isdYear(x.st.id, y))) } catch { /* año faltante */ } }
+    }
+    try { design.set(x.c.id, designConditions(obs, x.opts)) } catch (e) { console.error('diseño falló', x.st.id, String(e)) }
+    if (i % 10 === 0) console.log(`  fase 2: ${i}/${assigned.length}`)
   })
 
+  // Respaldo: si el diseño de la estación elegida falló (p. ej. sin días completos), se prueban las demás candidatas con el método de nivel 2.
+  for (const x of assigned.filter((y) => !design.has(y.c.id))) {
+    for (const s of x.c.candidates.filter((k: any) => k.id !== x.st.id)) {
+      const p = pooledBy.get(s.id) ?? (await pooledObs(s.id, s.lon))
+      if (!p) continue
+      try {
+        design.set(x.c.id, designConditions(p.obs, { expectedHours: p.years.length * 8760, lonDeg: s.lon }))
+        x.st = s
+        x.label = `${p.years[0]}–${p.years[p.years.length - 1]} (${p.years.length} años con datos)`
+        console.log(`  respaldo: ${x.c.name} → ${s.icao || s.id}`)
+        break
+      } catch { /* siguiente candidata */ }
+    }
+  }
+
   // Fase 3: sol
-  const jobs = assigned.filter((x) => design.has(x.st.id))
+  const jobs = assigned.filter((x) => design.has(x.c.id))
   const out: any[] = []
-  await pool(jobs, 3, async ({ c, st }, i) => {
-    const d = design.get(st.id)!
+  await pool(jobs, 3, async ({ c, st, label }, i) => {
+    const d = design.get(c.id)!
     const irr: Record<string, unknown> = {}
     for (const s of Object.keys(SURFACES) as SurfaceKey[]) {
       const p = await pvgisPeak(c.id, c.lat, c.lon, s, d.hotMonth)
@@ -155,7 +217,7 @@ async function main() {
     out.push({
       id: c.id, name: c.name, country: c.country, lat: Math.round(c.lat * 100) / 100, lon: Math.round(c.lon * 100) / 100, elevM: Math.round(c.elevM),
       station: { id: st.id, name: st.name, km: Math.round(st.km) },
-      years: `${YEARS[0]}–${YEARS[YEARS.length - 1]}`,
+      years: label,
       db1C: r1(d.db1), tdC: r1(d.tdCoincident1), wDesign: Math.round(humidityRatioFromDewPoint(d.tdCoincident1, p) * 1e5) / 1e5,
       hotMonth: d.hotMonth, dailyRangeC: r1(d.dailyRangeC), irr,
     })
@@ -168,7 +230,7 @@ async function main() {
     sources: ['NOAA NCEI Integrated Surface Database (estaciones, 2016–2020)', 'PVGIS © European Communities, 2001–2026 (JRC)', 'GeoNames (CC BY 4.0)'],
     cities: out,
   }))
-  const sinEst = selected.filter((c) => !assigned.some((x) => x.c.id === c.id)).map((c) => `${c.name} (${c.country})`)
+  const sinEst = selected.filter((c) => !jobs.some((x) => x.c.id === c.id)).map((c) => `${c.name} (${c.country})`)
   console.log(`LISTO: ${out.length} ciudades en src/content/climate-data.json. Sin estación válida: ${sinEst.join(', ')}`)
 }
 

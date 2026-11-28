@@ -26,6 +26,18 @@ async function main() {
   check(Math.abs(w - 74) <= 1.5, `Atlanta BH coincidente ≈ ${w.toFixed(1)} °F (ASHRAE 74; tolerancia ±1,5)`)
   check(Math.abs(rg - 16.7) <= 0.7, `Atlanta rango diario = ${rg.toFixed(1)} °F (ASHRAE 16,7; tolerancia ±0,7)`)
 
+  // Método de nivel 2 (estaciones sin observaciones nocturnas): se borran de Atlanta las horas locales 0–5 y el resultado debe seguir cumpliendo.
+  const sinNoche = all.filter((h) => ((Number(h.time.slice(11, 13)) + Math.round(-84.43 / 15)) % 24 + 24) % 24 >= 6)
+  const g = designConditions(sinNoche, { expectedHours: YEARS.length * 8760, lonDeg: -84.43 })
+  check(Math.abs(cToF(g.db1) - 91.5) <= 1.0, `Atlanta SIN horas nocturnas (ponderado): BS 1 % = ${cToF(g.db1).toFixed(1)} °F (ASHRAE 91,5; tolerancia ±1,0)`)
+  check((((d.dailyRangeC - g.dailyRangeC) * 9) / 5) >= -0.5 && (((d.dailyRangeC - g.dailyRangeC) * 9) / 5) <= 3.5, `Atlanta sin noche: rango ${((g.dailyRangeC * 9) / 5).toFixed(1)} °F (completo ${rg.toFixed(1)}; puede subestimar hasta 3,5 °F: conservador)`)
+
+  // Cobertura diurna del 40 % (umbral mínimo del nivel 2): se descartan de forma determinista 3 de cada 5 horas del día, además de la noche.
+  const poca = sinNoche.filter((_, i) => i % 5 >= 3)
+  const p40 = designConditions(poca, { expectedHours: YEARS.length * 8760, lonDeg: -84.43 })
+  check(Math.abs(cToF(p40.db1) - 91.5) <= 1.5, `Atlanta con 40 % de cobertura diurna y sin noche: BS 1 % = ${cToF(p40.db1).toFixed(1)} °F (ASHRAE 91,5; tolerancia ±1,5)`)
+  if (process.argv.includes('--solo-temperatura')) { if (fails.length) process.exit(1); console.log('\n(solo temperatura) PASA'); return }
+
   for (const lat of [30, 35, 40]) {
     for (const [name, key] of [['E', 'E'], ['W', 'W'], ['S', 'S'], ['N', 'N']] as Array<[keyof typeof TABLA_10_ET, SurfaceKey]>) {
       const p = peakIrradiance(await pvgisHours(lat, -90, key), 7, 5)
